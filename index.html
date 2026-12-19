@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Cache-Control" content="no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="VisibleMath 是一个轻量的可视化数学工作台，提供 2D 方程绘图、平面几何、3D 方程、立体几何、统计与概率工具。"
+    />
+    <meta name="theme-color" content="#f6f7f9" />
+    <title>VisibleMath · 可视化数学工作台</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M12 38h12l5-14 8 26 6-17 4 5h5' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <script>
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem("visiblemath:theme");
+        } catch {
+          /* ignore */
+        }
+        if (theme !== "dark" && theme !== "light") {
+          theme =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <link rel="stylesheet" href="assets/css/home.css?v=1.0.0" />
+  </head>
+  <body>
+    <div class="grid-backdrop" aria-hidden="true"></div>
+
+    <div class="page">
+      <header class="site-header">
+        <div class="header-inner">
+          <a class="brand" href="./" aria-label="VisibleMath 首页">
+            <span class="brand-mark" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 18.5v-14M4 18.5h16" opacity="0.48" />
+                <path d="M7 14.8c2.1-6.8 4.2-6.8 6.3 0s4.2 6.8 6.3 0" />
+                <circle cx="7" cy="14.8" r="1.4" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <span class="brand-copy">
+              <span class="brand-name">VisibleMath</span>
+              <span class="brand-tagline">可视化数学工作台</span>
+            </span>
+          </a>
+
+          <nav class="header-nav" aria-label="主导航">
+            <a class="nav-link" href="#tools">数学工具</a>
+            <span class="version-pill">v1.0.0</span>
+            <button
+              id="themeToggle"
+              class="icon-btn theme-toggle"
+              type="button"
+              aria-label="切换主题"
+              title="切换主题"
+            ></button>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow">
+              <span class="eyebrow-dot"></span>
+              轻量的可视化数学工作台
+            </span>
+
+            <h1>
+              让数学<br />
+              <span class="accent-text">看得见。</span>
+            </h1>
+
+            <p class="hero-lead">
+              函数、几何、空间与概率——在一个统一、轻量的工作台里绘制、
+              构造和探索。让抽象的关系变成可以触碰的图像。
+            </p>
+
+            <div class="hero-actions">
+              <a class="primary-button" href="2d/">
+                打开 2D 方程绘图器
+                <svg
+                  viewBox="0 0 20 20"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M4 10h11M11 5l5 5-5 5" />
+                </svg>
+              </a>
+              <a class="secondary-button" href="#tools">探索全部工具</a>
+            </div>
+
+            <div class="hero-meta">
+              <span><i class="meta-dot"></i>5 个数学工具已可用</span>
+              <span class="meta-divider"></span>
+              <span>无需安装</span>
+              <span class="meta-divider"></span>
+              <span>公式与参数不保存</span>
+            </div>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <div class="floating-tag tag-3d">3D 曲面</div>
+            <div class="floating-tag tag-stats">Σ 概率</div>
+
+            <div class="preview-card">
+              <div class="preview-header">
+                <span class="window-dots"><i></i><i></i><i></i></span>
+                <span class="preview-label">2D workspace</span>
+                <span class="preview-live"><i></i>LIVE</span>
+              </div>
+
+              <div class="preview-canvas">
+                <svg
+                  class="preview-svg"
+                  viewBox="0 0 560 360"
+                  preserveAspectRatio="xMidYMid slice"
+                  role="presentation"
+                >
+                  <g class="preview-axes">
+                    <line x1="0" y1="190" x2="560" y2="190" />
+                    <line x1="280" y1="0" x2="280" y2="360" />
+                    <path d="M92 186v8M186 186v8M374 186v8M468 186v8" />
+                    <path d="M276 92h8M276 288h8" />
+                  </g>
+                  <path
+                    class="preview-wave"
+                    d="M-30 195 Q 35 92 100 195 T 230 195 T 360 195 T 490 195 T 620 195"
+                  />
+                  <circle class="preview-fill" cx="405" cy="158" r="58" />
+                  <circle class="preview-outline" cx="405" cy="158" r="58" />
+                  <circle class="preview-point" cx="100" cy="195" r="3.8" />
+                  <circle class="preview-point" cx="230" cy="195" r="3.8" />
+                  <circle class="preview-point" cx="360" cy="195" r="3.8" />
+                </svg>
+
+                <span class="canvas-chip chip-formula">y = a sin(bx)</span>
+                <span class="canvas-chip chip-circle">x² + y² &lt; 1</span>
+                <span class="canvas-chip chip-latex">LaTeX</span>
+
+                <div class="canvas-param">
+                  <span>a</span>
+                  <span class="mini-slider"><i></i></span>
+                  <b>1.2</b>
+                </div>
+              </div>
+
+              <div class="preview-footer">
+                <span>函数 · 方程 · 不等式</span>
+                <span>参数 · 分析 · LaTeX</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="tools-section" id="tools">
+          <div class="section-head">
+            <div>
+              <span class="section-kicker">Workspace</span>
+              <h2>数学工具</h2>
+            </div>
+            <div class="section-meta">
+              <p>一张画布，多种数学视角。<br />五个数学模块全部可用。</p>
+              <span class="availability">5 / 5 可用</span>
+            </div>
+          </div>
+
+          <div class="tool-grid">
+            <a class="tool-card tool-card--featured accent-blue" href="2d/">
+              <svg
+                class="featured-graph"
+                viewBox="0 0 420 240"
+                aria-hidden="true"
+                fill="none"
+              >
+                <path class="featured-axis" d="M20 190h380M220 20v190" />
+                <path
+                  class="featured-wave"
+                  d="M-20 160 Q 35 66 90 160 T 200 160 T 310 160 T 420 160 T 530 160"
+                />
+                <circle class="featured-point" cx="90" cy="160" r="5" />
+                <circle class="featured-point" cx="310" cy="160" r="5" />
+              </svg>
+
+              <div class="tool-card-head">
+                <span class="tool-icon">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M4 4v16h16" />
+                    <path d="M7 16c2.2-7.5 4.4-7.5 6.6 0s4.4 7.5 6.6 0" />
+                    <circle cx="7" cy="16" r="1.3" fill="currentColor" stroke="none" />
+                  </svg>
+                </span>
+                <span class="status-badge status-live"><i></i>可用</span>
+              </div>
+
+              <div class="tool-card-body">
+                <h3>2D 方程绘图器</h3>
+                <p>
+                  绘制函数、隐式方程、不等式、极坐标与参数方程，
+                  支持 LaTeX 排版、参数滑动条和函数分析。
+                </p>
+                <div class="tool-tags">
+                  <span>函数 / 方程</span>
+                  <span>不等式</span>
+                  <span>极坐标 / 参数方程</span>
+                  <span>LaTeX / 分析</span>
+                </div>
+              </div>
+
+              <div class="tool-card-footer">
+                <span>进入工具</span>
+                <span class="tool-arrow">→</span>
+              </div>
+            </a>
+
+            <a class="tool-card accent-teal" href="geometry/">
+              <div class="tool-card-head">
+                <span class="tool-icon">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 4 20 19H4L12 4Z" />
+                    <circle cx="12" cy="13.6" r="2.6" />
+                    <path d="M12 16.2V19M9.6 12.1 7 10.2M14.4 12.1 17 10.2" />
+                  </svg>
+                </span>
+                <span class="status-badge status-live"><i></i>可用</span>
+              </div>
+              <div class="tool-card-body">
+                <h3>平面几何绘图板</h3>
+                <p>
+                  点、线、圆、多边形与动态几何关系，支持构造、变换、
+                  约束、度量和工程保存。
+                </p>
+                <div class="tool-tags">
+                  <span>动态几何</span>
+                  <span>构造 / 变换</span>
+                  <span>约束</span>
+                  <span>度量</span>
+                </div>
+              </div>
+              <div class="tool-card-footer">
+                <span>进入工具</span>
+                <span class="tool-arrow">→</span>
+              </div>
+            </a>
+
+            <a class="tool-card accent-amber" href="3d/">
+              <div class="tool-card-head">
+                <span class="tool-icon">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M4 18V7l8 4 8-4v11l-8 3-8-3Z" />
+                    <path d="M4 7l8 4 8-4M12 11v10" opacity="0.65" />
+                    <path d="M8 16c1.5-2.2 3-2.2 4.5 0s3 2.2 4.5 0" />
+                  </svg>
+                </span>
+                <span class="status-badge status-live"><i></i>可用</span>
+              </div>
+              <div class="tool-card-body">
+                <h3>3D 方程绘图器</h3>
+                <p>探索三维曲面与隐式方程，旋转、缩放并观察空间中的数学结构。</p>
+                <div class="tool-tags">
+                  <span>三维曲面</span>
+                  <span>隐式方程</span>
+                  <span>LaTeX</span>
+                  <span>旋转视图</span>
+                </div>
+              </div>
+              <div class="tool-card-footer">
+                <span>进入工具</span>
+                <span class="tool-arrow">→</span>
+              </div>
+            </a>
+
+            <a class="tool-card accent-violet" href="solid/">
+              <div class="tool-card-head">
+                <span class="tool-icon">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+                    <path d="m4 7.5 8 4.5 8-4.5M12 12v9" />
+                  </svg>
+                </span>
+                <span class="status-badge status-live"><i></i>可用</span>
+              </div>
+              <div class="tool-card-body">
+                <h3>立体几何绘图板</h3>
+                <p>
+                  三维点线面体、动态构造、空间变换、平面截面，
+                  以及透视 / 正交投影和空间度量。
+                </p>
+                <div class="tool-tags">
+                  <span>动态三维</span>
+                  <span>多面体</span>
+                  <span>投影视角</span>
+                  <span>空间度量</span>
+                </div>
+              </div>
+              <div class="tool-card-footer">
+                <span>进入工具</span>
+                <span class="tool-arrow">→</span>
+              </div>
+            </a>
+
+            <a class="tool-card accent-rose" href="stats/">
+              <div class="tool-card-head">
+                <span class="tool-icon">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M4 20V9M10 20V5M16 20v-7M22 20H2" />
+                    <path d="M3 7c2.5-3.2 5-3.2 7.5 0s5 3.2 7.5 0 4-3 4-3" opacity="0.7" />
+                  </svg>
+                </span>
+                <span class="status-badge status-live"><i></i>可用</span>
+              </div>
+              <div class="tool-card-body">
+                <h3>统计与概率</h3>
+                <p>
+                  表格与 CSV 数据分析、描述统计、七类统计图，
+                  以及 11 种随机变量分布的概率计算。
+                </p>
+                <div class="tool-tags">
+                  <span>CSV / 统计</span>
+                  <span>统计图</span>
+                  <span>曲线拟合</span>
+                  <span>概率分布</span>
+                </div>
+              </div>
+              <div class="tool-card-footer">
+                <span>进入工具</span>
+                <span class="tool-arrow">→</span>
+              </div>
+            </a>
+          </div>
+        </section>
+
+      </main>
+
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <span class="footer-brand">VisibleMath</span>
+          <span class="footer-note">可视化数学工作台 · 本地运行</span>
+          <span class="footer-version">v1.0.0</span>
+          <span class="footer-year" id="year">2026</span>
+        </div>
+      </footer>
+    </div>
+
+    <script src="assets/js/home.js?v=1.0.0"></script>
+  </body>
+</html>

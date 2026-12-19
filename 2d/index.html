@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="VisibleMath 2D 方程绘图器：函数、方程、不等式、极坐标、参数方程、LaTeX、参数滑动条与函数分析。"
+    />
+    <meta name="theme-color" content="#f6f7f9" />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>VisibleMath · 2D 方程绘图器</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='white' font-family='Georgia,serif'%3E%C6%92%3C/text%3E%3C/svg%3E"
+    />
+    <script>
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem("visiblemath:theme");
+        } catch {
+          /* ignore */
+        }
+        if (theme !== "dark" && theme !== "light") {
+          theme =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <link rel="stylesheet" href="../vendor/katex/katex.min.css" />
+    <link rel="stylesheet" href="../assets/css/workspace.css?v=0.7" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <header class="brand">
+          <a
+            class="brand-home"
+            href="../"
+            title="返回 VisibleMath 主页"
+            aria-label="返回 VisibleMath 主页"
+          >
+            <div class="brand-mark" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 18.5v-14M4 18.5h16" opacity="0.48" />
+                <path d="M7 14.8c2.1-6.8 4.2-6.8 6.3 0s4.2 6.8 6.3 0" />
+                <circle cx="7" cy="14.8" r="1.4" fill="currentColor" stroke="none" />
+              </svg>
+            </div>
+            <div class="brand-text">
+              <h1>VisibleMath</h1>
+              <p>2D 方程绘图器</p>
+            </div>
+          </a>
+          <button
+            id="themeBtn"
+            class="icon-btn theme-btn"
+            type="button"
+            aria-label="切换主题"
+            title="切换主题"
+          ></button>
+        </header>
+
+        <form id="addForm" class="add-form" autocomplete="off">
+          <input
+            id="newExpr"
+            class="add-input"
+            type="text"
+            placeholder="输入函数、方程、不等式或方程组"
+            maxlength="400"
+            spellcheck="false"
+            autocapitalize="off"
+            aria-label="新函数、方程或不等式"
+          />
+          <button
+            id="keyboardTrigger"
+            class="icon-btn keyboard-trigger"
+            type="button"
+            aria-label="打开数学键盘"
+            title="数学键盘"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="2.5" y="5.5" width="19" height="13" rx="2.5" />
+              <path
+                d="M6 9h.01M9.5 9h.01M13 9h.01M16.5 9h.01M20 9h.01M6 12.5h.01M9.5 12.5h.01M13 12.5h.01M16.5 12.5h.01M20 12.5h.01M7.5 16h9"
+              />
+            </svg>
+          </button>
+          <button
+            class="add-btn"
+            type="submit"
+            aria-label="添加图像"
+            title="添加图像（Enter）"
+          >
+            +
+          </button>
+        </form>
+
+        <div class="list-header">
+          <span>图像</span>
+          <span id="funcCount" class="count">0</span>
+        </div>
+
+        <ul id="funcList" class="func-list" aria-label="图像列表"></ul>
+
+        <section
+          id="paramPanel"
+          class="param-panel"
+          aria-labelledby="paramTitle"
+          hidden
+        >
+          <div class="param-header">
+            <h2 id="paramTitle" class="param-title">参数</h2>
+            <span id="paramCount" class="count">0</span>
+          </div>
+          <div id="paramList" class="param-list"></div>
+        </section>
+
+        <footer class="sidebar-footer">
+          <a class="text-btn home-link" href="../" title="返回 VisibleMath 主页">← 主页</a>
+          <button id="helpBtn" class="text-btn" type="button">语法帮助</button>
+          <button id="gridModeBtn" class="text-btn" type="button" title="切换平面直角坐标网格 / 极坐标网格">网格：直角坐标</button>
+          <button id="resetBtn" class="text-btn" type="button">重置视图</button>
+        </footer>
+      </aside>
+
+      <main class="plot-area">
+        <canvas id="plot" aria-label="函数、方程与不等式绘图区"></canvas>
+        <div id="plotHint" class="plot-hint">滚轮缩放 · 拖拽平移</div>
+
+        <div class="readout" id="readout" aria-live="off">x —   y —</div>
+
+        <div class="zoom-controls" aria-label="缩放">
+          <button id="zoomIn" type="button" aria-label="放大" title="放大">
+            +
+          </button>
+          <button id="zoomOut" type="button" aria-label="缩小" title="缩小">
+            −
+          </button>
+        </div>
+      </main>
+    </div>
+
+
+    <dialog
+      id="keyboardDialog"
+      class="keyboard-dialog"
+      aria-labelledby="keyboardTitle"
+    >
+      <div class="keyboard-card">
+        <div class="dialog-head">
+          <h2 id="keyboardTitle">数学键盘</h2>
+          <form method="dialog">
+            <button class="icon-btn" type="submit" aria-label="关闭数学键盘">
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </form>
+        </div>
+
+        <div class="keyboard-editor">
+          <label class="keyboard-label" for="keyboardInput">函数 / 方程 / 方程组 / 不等式</label>
+          <div class="keyboard-input-row">
+            <input
+              id="keyboardInput"
+              class="keyboard-input"
+              type="text"
+              maxlength="400"
+              placeholder="例如 a sin(bx)"
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              aria-label="方程输入"
+            />
+            <button
+              id="keyboardBackspace"
+              class="icon-btn"
+              type="button"
+              title="退格"
+              aria-label="退格"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M21 5H9L3 12l6 7h12V5Z" />
+                <path d="m12 9 6 6M18 9l-6 6" />
+              </svg>
+            </button>
+            <button id="keyboardClear" class="text-btn" type="button">
+              清空
+            </button>
+          </div>
+          <div
+            id="keyboardPreview"
+            class="keyboard-preview"
+            aria-live="polite"
+          ></div>
+        </div>
+
+        <div
+          id="keyboardTabs"
+          class="keyboard-tabs"
+          role="tablist"
+          aria-label="键盘分类"
+        ></div>
+
+        <div id="keyboardPanels" class="keyboard-panels"></div>
+
+        <div class="keyboard-footer">
+          <p class="keyboard-note">
+            <span class="legend-dot role-coordinate"></span> x、y 为坐标
+            <span class="legend-sep">·</span>
+            <span class="legend-dot role-constant"></span> e、π 为常数
+            <span class="legend-sep">·</span>
+            <span class="legend-dot role-parameter"></span> 其他字母和希腊字母为参数（极坐标中的 θ、参数方程中的 t 为曲线参数）
+          </p>
+          <div class="dialog-actions">
+            <button id="keyboardCancel" class="ghost-btn" type="button">
+              取消
+            </button>
+            <button id="keyboardApply" class="primary-btn" type="button">
+              添加图像
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog
+      id="analysisDialog"
+      class="analysis-dialog"
+      aria-labelledby="analysisTitle"
+    >
+      <div class="analysis-card">
+        <div class="dialog-head analysis-head">
+          <div class="analysis-heading">
+            <h2 id="analysisTitle">函数分析</h2>
+            <div id="analysisFormula" class="analysis-formula"></div>
+          </div>
+          <form method="dialog">
+            <button class="icon-btn" type="submit" aria-label="关闭函数分析">
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </form>
+        </div>
+        <div class="analysis-body">
+          <div id="analysisNote" class="analysis-note" aria-live="polite"></div>
+          <div id="analysisGrid" class="analysis-grid"></div>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog
+      id="helpDialog"
+      class="help-dialog"
+      aria-labelledby="helpTitle"
+    >
+      <div class="help-card">
+        <div class="dialog-head">
+          <h2 id="helpTitle">语法帮助</h2>
+          <form method="dialog">
+            <button class="icon-btn" type="submit" aria-label="关闭帮助">
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </form>
+        </div>
+
+        <div class="dialog-body">
+          <p>
+            输入显式函数、方程或不等式。小写 <code>x</code>、<code>y</code>
+            是绘图坐标；小写 <code>e</code> 是自然常数，<code>π</code>
+            是圆周率；其余单个字母和希腊字母都是可调参数（区分大小写）。
+          </p>
+
+          <h3>数学键盘</h3>
+          <p>
+            点击输入框右侧的键盘按钮可打开完整数学键盘，里面有字母、大小写希腊字母、
+            数字、运算符号和全部支持的函数。点击列表中的公式也可以再次打开键盘编辑。
+            函数需要括号，乘号可以省略，例如
+            <code>2x</code>、<code>ab</code>、<code>sin(x)cos(x)</code>。
+            列表中的函数、方程和不等式会使用 LaTeX 排版显示。
+          </p>
+
+          <h3>参数与滑动条</h3>
+          <p>
+            图像中出现参数时，侧栏会自动显示参数面板。每个参数都支持直接输入数值、
+            左右拖动滑动条，并可自定义最小值、最大值和步长。例如
+            <code>a sin(bx)</code> 会自动生成 <code>a</code>、<code>b</code>
+            两个控制项。极坐标中的 <code>θ</code> 和参数方程中的
+            <code>t</code> 是曲线参数，不会出现在参数面板中。
+          </p>
+
+          <h3>极坐标与参数方程</h3>
+          <p>
+            使用 <code>r = f(θ)</code> 绘制极坐标曲线；使用
+            <code>x = f(t), y = g(t)</code> 绘制参数方程。参数范围显示在图像下方，
+            默认是 <code>[0, 2π]</code>，单位为弧度，可以直接修改。
+          </p>
+          <div class="chips">
+            <code>r = 1 + cos(θ)</code><code>r = sin(3θ)</code
+            ><code>x = cos(t), y = sin(t)</code
+            ><code>x = a cos(t), y = b sin(t)</code>
+          </div>
+
+          <h3>运算符与关系</h3>
+          <div class="chips">
+            <code>+</code><code>−</code><code>*</code><code>/</code
+            ><code>%</code><code>^</code><code>=</code><code>( )</code
+            ><code>&lt;</code><code>&lt;=</code><code>&gt;</code
+            ><code>&gt;=</code><code>≤</code><code>≥</code>
+          </div>
+          <p class="help-note">
+            坐标只有小写 <code>x</code>、<code>y</code>；常数只有小写
+            <code>e</code> 和希腊字母 <code>π</code>；大写 <code>E</code>、
+            <code>X</code>、<code>Y</code> 等也都是参数。
+          </p>
+
+          <h3>方程、方程组与不等式</h3>
+          <p>
+            方程绘制等值线 <code>F(x, y) = 0</code>；<code>y = f(x)</code> 与
+            <code>x = f(y)</code> 会按显式曲线绘制。不等式填充满足条件的区域，
+            严格不等号（<code>&lt;</code>、<code>&gt;</code>）使用虚线边界，
+            带等号的边界使用实线。没有关系符时按 <code>y = f(x)</code> 处理（此时表达式不能含 <code>y</code>）。
+          </p>
+          <p>
+            方程组可用花括号、分号、换行或顶层逗号分隔，例如
+            <code>{ x^2 + y^2 = 4; y = x }</code>、
+            <code>x + y = 3; x - y = 1</code>。绘图器只绘制同时满足所有方程的解点；
+            如果方程重合，则绘制它们的公共曲线。
+          </p>
+          <div class="chips">
+            <code>{ x^2 + y^2 = 4; y = x }</code>
+            <code>x + y = 3; x - y = 1</code>
+          </div>
+
+          <h3>常用函数</h3>
+          <div class="chips">
+            <code>sin</code><code>cos</code><code>tan</code><code>asin</code
+            ><code>acos</code><code>atan</code><code>sqrt</code
+            ><code>abs</code><code>exp</code><code>ln</code
+            ><code>log</code><code>log10</code><code>log2</code
+            ><code>floor</code><code>ceil</code><code>round</code
+            ><code>sign</code><code>min</code><code>max</code
+            ><code>pow</code><code>mod</code><code>hypot</code>
+          </div>
+
+          <h3>常数</h3>
+          <div class="chips">
+            <code>e</code><code>π</code>
+          </div>
+
+          <h3>示例</h3>
+          <ul class="example-list">
+            <li><code>a sin(bx)</code>（自动出现参数滑动条）</li>
+            <li><code>e^(-x^2 / 2)</code></li>
+            <li><code>x^2 + y^2 = r^2</code>（参数半径）</li>
+            <li><code>x^2 + y^2 &lt; 1</code>（填充圆）</li>
+            <li><code>y &gt; x^2</code></li>
+            <li><code>y &lt;= sin(x)</code></li>
+            <li><code>sin(x^2 + y^2) = 0.5</code></li>
+            <li><code>r = 1 + cos(θ)</code>（心形线）</li>
+            <li><code>r = sin(3θ)</code>（三叶玫瑰线）</li>
+            <li><code>x = cos(t), y = sin(t)</code>（参数圆）</li>
+            <li><code>x = a cos(t), y = b sin(t)</code>（参数椭圆）</li>
+          </ul>
+
+          <h3>网格与显示区间</h3>
+          <p>
+            点击侧栏底部的「网格」按钮可以在平面直角坐标网格与极坐标网格之间切换。
+            每条曲线下方可以填写 <code>x</code>、<code>y</code> 的显示区间，留空表示不限制；
+            超出区间的部分会被裁剪，不影响其他曲线。
+          </p>
+
+          <h3>函数分析</h3>
+          <p>
+            对于显式的 <code>y = f(x)</code> 函数，点击图像右侧的图表图标可以打开分析面板。
+            分析内容包括定义域、值域、对称性、奇偶性、周期、零点、正负性、渐近线、
+            极值、间断、连续性、可导性、拐点、单调性与凸性。分析采用数值采样，
+            无法可靠判断的条目会显示相应提示。
+          </p>
+
+          <h3>操作</h3>
+          <p>
+            滚轮或双指缩放，拖拽平移。点击公式或铅笔图标编辑方程；
+            颜色圆点更换图像颜色；眼睛图标显示 / 隐藏图像。公式、参数和视图只在当前页面内存中，刷新后恢复默认。
+          </p>
+        </div>
+      </div>
+    </dialog>
+
+    <script src="../vendor/katex/katex.min.js"></script>
+    <script type="module" src="../assets/js/2d/app.js?v=0.7"></script>
+  </body>
+</html>

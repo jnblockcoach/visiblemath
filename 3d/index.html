@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="VisibleMath 3D 方程绘图器：三维曲面、隐式方程、LaTeX、参数滑动条与旋转视图。"
+    />
+    <meta name="theme-color" content="#f6f7f9" />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>VisibleMath · 3D 方程绘图器</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='white' font-family='Georgia,serif'%3E%C6%92%3C/text%3E%3C/svg%3E"
+    />
+    <script>
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem("visiblemath:theme");
+        } catch {
+          /* ignore */
+        }
+        if (theme !== "dark" && theme !== "light") {
+          theme =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <link rel="stylesheet" href="../vendor/katex/katex.min.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../vendor/three/three.module.js",
+          "three/addons/": "../vendor/three/addons/"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="../assets/css/workspace.css" />
+    <link rel="stylesheet" href="../assets/css/plot3d.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <header class="brand">
+          <a
+            class="brand-home"
+            href="../"
+            title="返回 VisibleMath 主页"
+            aria-label="返回 VisibleMath 主页"
+          >
+            <div class="brand-mark" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 18.5v-14M4 18.5h16" opacity="0.48" />
+                <path d="M7 14.8c2.1-6.8 4.2-6.8 6.3 0s4.2 6.8 6.3 0" />
+                <circle cx="7" cy="14.8" r="1.4" fill="currentColor" stroke="none" />
+              </svg>
+            </div>
+            <div class="brand-text">
+              <h1>VisibleMath</h1>
+              <p>3D 方程绘图器</p>
+            </div>
+          </a>
+          <button
+            id="themeBtn"
+            class="icon-btn theme-btn"
+            type="button"
+            aria-label="切换主题"
+            title="切换主题"
+          ></button>
+        </header>
+
+        <form id="addForm" class="add-form" autocomplete="off">
+          <input
+            id="newExpr"
+            class="add-input"
+            type="text"
+            placeholder="z = sin(x)cos(y)"
+            maxlength="400"
+            spellcheck="false"
+            autocapitalize="off"
+            aria-label="新函数或三维方程"
+          />
+          <button
+            id="keyboardTrigger"
+            class="icon-btn keyboard-trigger"
+            type="button"
+            aria-label="打开数学键盘"
+            title="数学键盘"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="2.5" y="5.5" width="19" height="13" rx="2.5" />
+              <path
+                d="M6 9h.01M9.5 9h.01M13 9h.01M16.5 9h.01M20 9h.01M6 12.5h.01M9.5 12.5h.01M13 12.5h.01M16.5 12.5h.01M20 12.5h.01M7.5 16h9"
+              />
+            </svg>
+          </button>
+          <button
+            class="add-btn"
+            type="submit"
+            aria-label="添加图像"
+            title="添加图像（Enter）"
+          >
+            +
+          </button>
+        </form>
+
+        <div class="add-coord-row">
+          <label for="coordSystemSelect">坐标系</label>
+          <select id="coordSystemSelect" aria-label="输入方程的坐标系">
+            <option value="cartesian">直角坐标 (x, y, z)</option>
+            <option value="cylindrical">柱坐标 (ρ, θ, z)</option>
+            <option value="spherical">球坐标 (r, θ, φ)</option>
+          </select>
+        </div>
+
+        <div class="list-header">
+          <span>图像</span>
+          <span id="funcCount" class="count">0</span>
+        </div>
+
+        <ul id="funcList" class="func-list" aria-label="图像列表"></ul>
+
+        <section
+          id="paramPanel"
+          class="param-panel"
+          aria-labelledby="paramTitle"
+          hidden
+        >
+          <div class="param-header">
+            <h2 id="paramTitle" class="param-title">参数</h2>
+            <span id="paramCount" class="count">0</span>
+          </div>
+          <div id="paramList" class="param-list"></div>
+        </section>
+
+        <footer class="sidebar-footer">
+          <a class="text-btn home-link" href="../" title="返回 VisibleMath 主页">← 主页</a>
+          <button id="helpBtn" class="text-btn" type="button">语法帮助</button>
+          <button id="rangeBtn" class="text-btn" type="button">显示范围</button>
+          <button id="resetBtn" class="text-btn" type="button">重置视图</button>
+        </footer>
+      </aside>
+
+      <main class="plot-area plot-area--3d">
+        <canvas id="plot3d" aria-label="三维函数图像绘图区"></canvas>
+        <div id="plotHint" class="plot-hint">拖拽旋转 · 滚轮缩放 · 右键平移</div>
+
+        <div class="axis-legend" aria-label="坐标轴：x 红色，y 绿色，z 蓝色">
+          <span class="axis-item axis-item-x"><i></i>x</span>
+          <span class="axis-item axis-item-y"><i></i>y</span>
+          <span class="axis-item axis-item-z"><i></i>z</span>
+        </div>
+
+        <div class="readout is-idle" id="rangeNote">x ∈ [-6, 6] · y ∈ [-6, 6] · z ∈ [-6, 6]</div>
+
+        <div class="zoom-controls" aria-label="缩放">
+          <button id="zoomIn" type="button" aria-label="放大" title="放大">
+            +
+          </button>
+          <button id="zoomOut" type="button" aria-label="缩小" title="缩小">
+            −
+          </button>
+        </div>
+      </main>
+    </div>
+
+
+    <dialog
+      id="keyboardDialog"
+      class="keyboard-dialog"
+      aria-labelledby="keyboardTitle"
+    >
+      <div class="keyboard-card">
+        <div class="dialog-head">
+          <h2 id="keyboardTitle">数学键盘</h2>
+          <form method="dialog">
+            <button class="icon-btn" type="submit" aria-label="关闭数学键盘">
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </form>
+        </div>
+
+        <div class="keyboard-editor">
+          <label class="keyboard-label" for="keyboardInput">函数 / 方程 / 方程组 / 曲面</label>
+          <div class="keyboard-input-row">
+            <input
+              id="keyboardInput"
+              class="keyboard-input"
+              type="text"
+              maxlength="400"
+              placeholder="例如 z = sin(x)cos(y)"
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              aria-label="方程输入"
+            />
+            <button
+              id="keyboardBackspace"
+              class="icon-btn"
+              type="button"
+              title="退格"
+              aria-label="退格"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M21 5H9L3 12l6 7h12V5Z" />
+                <path d="m12 9 6 6M18 9l-6 6" />
+              </svg>
+            </button>
+            <button id="keyboardClear" class="text-btn" type="button">
+              清空
+            </button>
+          </div>
+          <div
+            id="keyboardPreview"
+            class="keyboard-preview"
+            aria-live="polite"
+          ></div>
+        </div>
+
+        <div
+          id="keyboardTabs"
+          class="keyboard-tabs"
+          role="tablist"
+          aria-label="键盘分类"
+        ></div>
+
+        <div id="keyboardPanels" class="keyboard-panels"></div>
+
+        <div class="keyboard-footer">
+          <p class="keyboard-note">
+            <span class="legend-dot role-coordinate"></span> 坐标随所选坐标系：直角 x/y/z，柱 ρ(r)/θ/z，球 r/θ/φ
+            <span class="legend-sep">·</span>
+            <span class="legend-dot role-constant"></span> e、π 为常数
+            <span class="legend-sep">·</span>
+            <span class="legend-dot role-parameter"></span> 其他字母和希腊字母为参数
+          </p>
+          <div class="dialog-actions">
+            <button id="keyboardCancel" class="ghost-btn" type="button">
+              取消
+            </button>
+            <button id="keyboardApply" class="primary-btn" type="button">
+              添加图像
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog
+      id="helpDialog"
+      class="help-dialog"
+      aria-labelledby="helpTitle"
+    >
+      <div class="help-card">
+        <div class="dialog-head">
+          <h2 id="helpTitle">语法帮助</h2>
+          <form method="dialog">
+            <button class="icon-btn" type="submit" aria-label="关闭帮助">
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </form>
+        </div>
+
+        <div class="dialog-body">
+          <p>
+            输入三维曲面或方程。小写 <code>x</code>、<code>y</code>、<code>z</code>
+            是空间坐标；小写 <code>e</code> 是自然常数，<code>π</code>
+            是圆周率；其余单个字母和希腊字母都是可调参数（区分大小写）。
+          </p>
+
+          <h3>数学键盘</h3>
+          <p>
+            点击输入框右侧的键盘按钮打开完整数学键盘；点击列表中的公式或铅笔图标也可以再次编辑。
+            函数需要括号，乘号可以省略，例如 <code>sin(x)cos(y)</code>。
+            公式会使用 LaTeX 排版显示。
+          </p>
+
+          <h3>参数与滑动条</h3>
+          <p>
+            图像中出现参数时，侧栏会自动显示参数面板。每个参数都支持直接输入数值、
+            左右拖动滑动条，并可自定义最小值、最大值和步长。例如
+            <code>z = a sin(bx) cos(cy)</code> 会自动生成 <code>a</code>、<code>b</code>、<code>c</code>
+            三个控制项。
+          </p>
+
+          <h3>曲面与方程</h3>
+          <p>
+            <code>z = f(x, y)</code> 绘制显式曲面；
+            <code>F(x, y, z) = 0</code> 绘制隐式曲面。
+            没有等号时按 <code>z = 表达式</code> 处理。
+            目前 3D 页面暂不支持不等式。
+          </p>
+          <p>
+            方程组可用花括号、分号、换行或顶层逗号分隔，例如
+            <code>{ x^2 + y^2 + z^2 = 16; x^2 + y^2 = 4 }</code>。
+            绘图器只绘制同时满足所有方程的部分：两个方程绘制它们的交线，三个及以上方程绘制交点；
+            如果两个曲面方程成比例，则绘制它们的公共曲面。
+          </p>
+          <div class="chips">
+            <code>{ x^2 + y^2 + z^2 = 16; x^2 + y^2 = 4 }</code>
+            <code>z = x^2, z = 4 - y^2</code>
+          </div>
+
+          <h3>坐标系</h3>
+          <p>
+            输入框下方可以选择每条方程使用的坐标系，列表中显示「直 / 柱 / 球」标记，点击标记可循环切换。
+          </p>
+          <ul class="example-list">
+            <li><strong>直角坐标</strong>：坐标 <code>x, y, z</code>，例如 <code>z = sin(x)cos(y)</code>、<code>x^2 + y^2 + z^2 = 9</code></li>
+            <li><strong>柱坐标</strong>：坐标 <code>ρ</code>（也可写作 <code>r</code>）、<code>θ</code>、<code>z</code>，其中
+              <code>x = ρ cos θ</code>、<code>y = ρ sin θ</code>。显式曲面写作 <code>z = f(ρ, θ)</code>，其他等式按隐式曲面处理，例如 <code>z = ρ^2</code>、<code>ρ = 2</code>、<code>ρ = z</code>
+            </li>
+            <li><strong>球坐标</strong>：坐标 <code>r</code>、<code>θ</code>、<code>φ</code>，其中
+              <code>x = r sin θ cos φ</code>、<code>y = r sin θ sin φ</code>、<code>z = r cos θ</code>，
+              <code>θ ∈ [0, π]</code> 为与 z 轴正方向的夹角，<code>φ</code> 为 xy 平面内的方位角。所有等式按隐式曲面处理，例如 <code>r = 2</code>、<code>r = 1 + cos(θ)</code>
+            </li>
+          </ul>
+
+          <h3>运算符与坐标</h3>
+          <div class="chips">
+            <code>+</code><code>−</code><code>*</code><code>/</code
+            ><code>%</code><code>^</code><code>=</code><code>( )</code>
+          </div>
+          <p class="help-note">
+            坐标只有小写 <code>x</code>、<code>y</code>、<code>z</code>；
+            常数只有小写 <code>e</code> 和希腊字母 <code>π</code>。
+            大写 <code>E</code>、<code>X</code>、<code>Y</code> 等也都是参数。
+          </p>
+
+          <h3>常用函数</h3>
+          <div class="chips">
+            <code>sin</code><code>cos</code><code>tan</code><code>asin</code
+            ><code>acos</code><code>atan</code><code>sqrt</code
+            ><code>abs</code><code>exp</code><code>ln</code
+            ><code>log</code><code>log10</code><code>log2</code
+            ><code>floor</code><code>ceil</code><code>round</code
+            ><code>sign</code><code>min</code><code>max</code
+            ><code>pow</code><code>mod</code><code>hypot</code>
+          </div>
+
+          <h3>常数</h3>
+          <div class="chips">
+            <code>e</code><code>π</code>
+          </div>
+
+          <h3>示例</h3>
+          <ul class="example-list">
+            <li><code>z = sin(x) * cos(y)</code></li>
+            <li><code>z = a sin(bx) * cos(cy)</code></li>
+            <li><code>z = exp(-(x^2 + y^2))</code></li>
+            <li><code>z = x^2 - y^2</code></li>
+            <li><code>x^2 + y^2 + z^2 = 9</code>（球面）</li>
+            <li><code>x^2 + y^2 = 9</code>（圆柱面）</li>
+            <li><code>{ x^2 + y^2 + z^2 = 16; x^2 + y^2 = 4 }</code>（方程组）</li>
+            <li>柱坐标：<code>z = ρ^2</code>、<code>ρ = 2</code></li>
+            <li>球坐标：<code>r = 2</code>、<code>r = 1 + cos(θ)</code></li>
+          </ul>
+
+          <h3>显示范围、显示区间与操作</h3>
+          <p>
+            3D 视图默认显示 <code>x, y, z ∈ [-6, 6]</code>，超出范围的部分会被裁剪。
+            侧栏的「显示范围」设置所有图像共用的全局显示范围；每条图像下方还可以填写
+            <code>x</code>、<code>y</code>、<code>z</code> 的显示区间（留空表示不限制），
+            与全局范围取交集后只绘制该区间内的部分。
+          </p>
+          <p>
+            拖拽旋转，右键拖拽平移，滚轮或双指缩放；底部可重置视图。
+            点击公式或铅笔图标编辑方程；颜色圆点更换图像颜色；眼睛图标显示 / 隐藏图像。
+            公式、参数、显示范围和相机视角只在当前页面内存中，刷新后恢复默认。
+          </p>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog
+      id="rangeDialog"
+      class="help-dialog range-dialog"
+      aria-labelledby="rangeTitle"
+    >
+      <div class="help-card">
+        <div class="dialog-head">
+          <h2 id="rangeTitle">显示范围</h2>
+          <form method="dialog">
+            <button class="icon-btn" type="submit" aria-label="关闭显示范围设置">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </form>
+        </div>
+        <div class="dialog-body">
+          <p>
+            设置 x、y、z 三个方向的采样与显示范围。范围变化后会自动重建曲面，
+            并将视图调整到新的范围中心。
+          </p>
+          <form id="rangeForm">
+            <div class="range-grid">
+              <div class="range-axis">
+                <span class="range-axis-label">x</span>
+                <label class="range-field">
+                  <span>最小值</span>
+                  <input id="rangeXMin" type="number" step="any" value="-6" aria-label="x 最小值" />
+                </label>
+                <label class="range-field">
+                  <span>最大值</span>
+                  <input id="rangeXMax" type="number" step="any" value="6" aria-label="x 最大值" />
+                </label>
+              </div>
+              <div class="range-axis">
+                <span class="range-axis-label">y</span>
+                <label class="range-field">
+                  <span>最小值</span>
+                  <input id="rangeYMin" type="number" step="any" value="-6" aria-label="y 最小值" />
+                </label>
+                <label class="range-field">
+                  <span>最大值</span>
+                  <input id="rangeYMax" type="number" step="any" value="6" aria-label="y 最大值" />
+                </label>
+              </div>
+              <div class="range-axis">
+                <span class="range-axis-label">z</span>
+                <label class="range-field">
+                  <span>最小值</span>
+                  <input id="rangeZMin" type="number" step="any" value="-6" aria-label="z 最小值" />
+                </label>
+                <label class="range-field">
+                  <span>最大值</span>
+                  <input id="rangeZMax" type="number" step="any" value="6" aria-label="z 最大值" />
+                </label>
+              </div>
+            </div>
+            <p id="rangeError" class="range-error" role="alert" hidden></p>
+            <div class="dialog-actions">
+              <button id="rangeDefault" class="ghost-btn" type="button">恢复默认</button>
+              <button id="rangeCancel" class="ghost-btn" type="button">取消</button>
+              <button class="primary-btn" type="submit">应用</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </dialog>
+
+    <script src="../vendor/katex/katex.min.js"></script>
+    <script type="module" src="../assets/js/3d/app.js"></script>
+  </body>
+</html>

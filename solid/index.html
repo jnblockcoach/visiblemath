@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="VisibleMath 立体几何画板：三维点线面体、动态构造、变换、投影视角与空间度量。"
+    />
+    <meta name="theme-color" content="#f6f7f9" />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>VisibleMath · 立体几何画板</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237c3aed'/%3E%3Cpath d='M32 10 54 24v20L32 58 10 44V24L32 10Z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M10 24l22 13 22-13M32 37v21' fill='none' stroke='white' stroke-width='3' opacity='.85'/%3E%3C/svg%3E"
+    />
+    <script>
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem("visiblemath:theme");
+        } catch {
+          /* ignore */
+        }
+        if (theme !== "dark" && theme !== "light") {
+          theme =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <link rel="stylesheet" href="../assets/css/workspace.css" />
+    <link rel="stylesheet" href="../assets/css/solid.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../vendor/three/three.module.js",
+          "three/addons/": "../vendor/three/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="app solid-app">
+      <aside class="sidebar solid-sidebar">
+        <header class="brand">
+          <a
+            class="brand-home"
+            href="../"
+            title="返回 VisibleMath 主页"
+            aria-label="返回 VisibleMath 主页"
+          >
+            <div class="brand-mark solid-brand-mark" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3 21 8.2v7.6L12 21l-9-5.2V8.2L12 3Z" />
+                <path d="M3 8.2 12 13l9-4.8M12 13v8" opacity="0.75" />
+              </svg>
+            </div>
+            <div class="brand-text">
+              <h1>VisibleMath</h1>
+              <p>立体几何画板</p>
+            </div>
+          </a>
+          <button
+            id="themeBtn"
+            class="icon-btn theme-btn"
+            type="button"
+            aria-label="切换主题"
+            title="切换主题"
+          ></button>
+        </header>
+
+        <section class="solid-sidebar-section solid-objects-section">
+          <div class="solid-panel-head">
+            <span>对象</span>
+            <span id="objectCount" class="count">0</span>
+          </div>
+          <ul
+            id="objectList"
+            class="solid-object-list"
+            aria-label="立体几何对象列表"
+          ></ul>
+        </section>
+
+        <section class="solid-sidebar-section solid-properties-section">
+          <div class="solid-panel-head"><span>属性</span></div>
+          <div id="propertyPanel" class="solid-property-body"></div>
+        </section>
+
+        <footer class="sidebar-footer">
+          <a class="text-btn home-link" href="../" title="返回 VisibleMath 主页"
+            >← 主页</a
+          >
+          <button id="helpBtn" class="text-btn" type="button">帮助</button>
+          <button id="resetBtn" class="text-btn" type="button">重置视图</button>
+        </footer>
+      </aside>
+
+      <main class="solid-main">
+        <div class="solid-toolbar">
+          <div class="solid-toolbar-top">
+            <div
+              id="toolTabs"
+              class="solid-tool-tabs"
+              role="tablist"
+              aria-label="工具分类"
+            ></div>
+            <div class="solid-actions" aria-label="编辑器操作">
+              <button id="undoBtn" class="solid-action-btn" type="button" title="撤销（Ctrl/Cmd+Z）">撤销</button>
+              <button id="redoBtn" class="solid-action-btn" type="button" title="重做（Ctrl/Cmd+Shift+Z）">重做</button>
+              <span class="solid-action-sep" aria-hidden="true"></span>
+              <button id="saveBtn" class="solid-action-btn" type="button" title="保存工程 JSON">保存</button>
+              <button id="loadBtn" class="solid-action-btn" type="button" title="载入工程 JSON">载入</button>
+              <button id="exportBtn" class="solid-action-btn" type="button" title="导出 PNG">导出 PNG</button>
+            </div>
+          </div>
+          <div id="toolRow" class="solid-tool-row" aria-label="绘图工具"></div>
+        </div>
+
+        <div class="solid-canvas-wrap">
+          <canvas id="solidCanvas" aria-label="立体几何绘图区"></canvas>
+          <div id="toolHint" class="plot-hint">选择工具后，在三维场景中点击开始</div>
+
+          <div class="solid-view-panel" aria-label="视图控制">
+            <div class="solid-view-row">
+              <label class="solid-view-field">
+                <span>投影</span>
+                <select id="projectionSelect">
+                  <option value="perspective">透视投影</option>
+                  <option value="orthographic">正交投影</option>
+                </select>
+              </label>
+              <label class="solid-view-check">
+                <input id="lockedToggle" type="checkbox" />
+                <span>锁定视角</span>
+              </label>
+            </div>
+            <div class="solid-view-row solid-view-presets">
+              <button class="solid-view-btn" type="button" data-preset="front">主视</button>
+              <button class="solid-view-btn" type="button" data-preset="top">俯视</button>
+              <button class="solid-view-btn" type="button" data-preset="left">左视</button>
+              <button class="solid-view-btn" type="button" data-preset="isometric">轴测</button>
+            </div>
+            <div class="solid-view-row solid-view-toggles">
+              <label class="solid-view-check"><input id="gridToggle" type="checkbox" checked /><span>网格</span></label>
+              <label class="solid-view-check"><input id="axesToggle" type="checkbox" checked /><span>坐标轴</span></label>
+              <label class="solid-view-check"><input id="hiddenLinesToggle" type="checkbox" checked /><span>隐藏线</span></label>
+            </div>
+            <label class="solid-opacity-field">
+              <span>面透明度</span>
+              <input id="faceOpacityInput" type="range" min="0" max="70" step="1" value="24" />
+            </label>
+          </div>
+
+          <div id="toast" class="solid-toast" role="status"></div>
+        </div>
+      </main>
+    </div>
+
+    <dialog id="valueDialog" class="help-dialog solid-value-dialog">
+      <form id="valueForm" class="help-card solid-value-card">
+        <div class="dialog-head">
+          <h2 id="valueTitle">输入数值</h2>
+        </div>
+        <div class="dialog-body">
+          <div id="valueFields" class="solid-value-fields"></div>
+          <p id="valueError" class="solid-value-error" role="alert" hidden></p>
+          <div class="dialog-actions solid-value-actions">
+            <button id="valueCancel" class="ghost-btn" type="button">取消</button>
+            <button class="primary-btn" type="submit">确定</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="helpDialog" class="help-dialog" aria-labelledby="helpTitle">
+      <div class="help-card">
+        <div class="dialog-head">
+          <h2 id="helpTitle">立体几何画板</h2>
+          <form method="dialog">
+            <button class="icon-btn" type="submit" aria-label="关闭帮助">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </form>
+        </div>
+        <div class="dialog-body">
+          <p>
+            立体几何画板使用三维场景与投影视角。拖拽空白处旋转观察，右键拖拽平移，滚轮缩放；
+            点击对象选中，拖动自由点或依附点改变空间位置，派生对象会自动更新。
+          </p>
+          <h3>基本对象与构造</h3>
+          <p>
+            支持空间点、线段、直线、射线、平面、球、空间圆、正多面体、棱柱、棱锥与平面截面。
+            构造工具包括中点、交点、垂足、平行线、平面垂线、平行平面、垂直平面、公垂线和截面。
+            点击空白处会在 z = 0 地面创建自由点；点击线、面、球、圆可创建依附点。
+          </p>
+          <h3>三维变换</h3>
+          <p>
+            先选择对象，再使用平移、绕轴旋转、面对称、点对称或位似工具。平移依次点击向量起点和终点；
+            旋转轴选择一条线对象并输入角度；面对称选择平面；点对称选择中心点；位似选择中心点并输入比例。
+          </p>
+          <h3>投影与视角</h3>
+          <p>
+            视图面板可以在透视投影和正交投影之间切换，并提供主视、俯视、左视、轴测预设视角。
+            可以显示 / 隐藏网格和坐标轴、开启隐藏线消除、调节面透明度以及锁定视角。
+          </p>
+          <h3>度量与工程</h3>
+          <p>
+            度量工具支持空间距离 / 长度、点面距离、空间角、线面角、面面角、球半径、表面积和体积。
+            度量标签会投影到当前视图并随对象实时更新。工具栏可以保存 / 载入 JSON 工程、导出 PNG。
+          </p>
+          <h3>快捷键</h3>
+          <div class="chips">
+            <code>Esc</code><code>Delete</code><code>Ctrl/Cmd+Z</code
+            ><code>Ctrl/Cmd+Shift+Z</code><code>Enter</code>
+          </div>
+          <p class="help-note">
+            Esc 取消当前构造；Delete 删除所选；Enter 可确认数值输入。复杂空间约束求解、旋转体、
+            复合 / 迭代变换和 OBJ / STL / GLTF 导出仍在后续扩展中。
+          </p>
+        </div>
+      </div>
+    </dialog>
+
+    <input
+      id="loadFile"
+      type="file"
+      accept="application/json,.json"
+      hidden
+    />
+
+    <script type="module" src="../assets/js/solid/app.js"></script>
+  </body>
+</html>

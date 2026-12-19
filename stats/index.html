@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="VisibleMath 统计与概率：数据表、CSV、描述统计、统计图、曲线拟合与常见概率分布计算。"
+    />
+    <meta name="theme-color" content="#f6f7f9" />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>VisibleMath · 统计与概率</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23d97706'/%3E%3Cpath d='M14 48V32M26 48V20M38 48V38M50 48V12' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <script>
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem("visiblemath:theme");
+        } catch {
+          /* ignore */
+        }
+        if (theme !== "dark" && theme !== "light") {
+          theme =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <link rel="stylesheet" href="../assets/css/workspace.css" />
+    <link rel="stylesheet" href="../assets/css/stats.css" />
+  </head>
+  <body>
+    <div class="app stats-app">
+      <aside class="sidebar stats-sidebar">
+        <header class="brand">
+          <a
+            class="brand-home"
+            href="../"
+            title="返回 VisibleMath 主页"
+            aria-label="返回 VisibleMath 主页"
+          >
+            <div class="brand-mark stats-brand-mark" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 20V9M10 20V4M16 20v-7M22 20H2" />
+                <path d="M3 7c2.5-3.2 5-3.2 7.5 0s5 3.2 7.5 0 4-3 4-3" opacity="0.7" />
+              </svg>
+            </div>
+            <div class="brand-text">
+              <h1>VisibleMath</h1>
+              <p>统计与概率</p>
+            </div>
+          </a>
+          <button
+            id="themeBtn"
+            class="icon-btn theme-btn"
+            type="button"
+            aria-label="切换主题"
+            title="切换主题"
+          ></button>
+        </header>
+
+        <div class="stats-mode-switch" role="tablist" aria-label="功能模块">
+          <button
+            id="dataModeBtn"
+            class="stats-mode-btn is-active"
+            type="button"
+            role="tab"
+            aria-selected="true"
+          >
+            数据分析
+          </button>
+          <button
+            id="probModeBtn"
+            class="stats-mode-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+          >
+            概率分布
+          </button>
+        </div>
+
+        <div id="dataControls" class="stats-controls">
+          <section class="stats-control-group">
+            <h2>数据</h2>
+            <div class="stats-button-row">
+              <button id="importCsvBtn" class="ghost-btn" type="button">
+                导入 CSV
+              </button>
+              <button id="exportCsvBtn" class="ghost-btn" type="button">
+                导出 CSV
+              </button>
+              <button id="demoDataBtn" class="ghost-btn" type="button">
+                示例数据
+              </button>
+              <button id="clearDataBtn" class="ghost-btn stats-danger-btn" type="button">
+                清空
+              </button>
+            </div>
+            <input
+              id="csvFile"
+              type="file"
+              accept=".csv,text/csv"
+              hidden
+            />
+            <p class="stats-hint">
+              表格可直接编辑；CSV 第一行如果包含文本，会作为列名。
+            </p>
+          </section>
+
+          <section class="stats-control-group">
+            <h2>列映射</h2>
+            <label class="stats-field">
+              <span>数值列</span>
+              <select id="valueColumn"></select>
+            </label>
+            <label class="stats-field">
+              <span>权重列</span>
+              <select id="weightColumn"></select>
+            </label>
+            <div class="stats-field-row">
+              <label class="stats-field">
+                <span>X 列</span>
+                <select id="xColumn"></select>
+              </label>
+              <label class="stats-field">
+                <span>Y 列</span>
+                <select id="yColumn"></select>
+              </label>
+            </div>
+            <label class="stats-field">
+              <span>标签 / 时间列</span>
+              <select id="labelColumn"></select>
+            </label>
+          </section>
+
+          <section class="stats-control-group">
+            <h2>分析设置</h2>
+            <div class="stats-field-row">
+              <label class="stats-field">
+                <span>百分位数</span>
+                <input id="percentileInput" type="number" min="0" max="100" step="1" value="90" />
+              </label>
+              <label class="stats-field">
+                <span>直方图组数</span>
+                <input id="binCountInput" type="number" min="1" max="50" step="1" value="8" />
+              </label>
+            </div>
+            <label class="stats-field">
+              <span>方差口径</span>
+              <select id="varianceMode">
+                <option value="sample">样本方差（n−1）</option>
+                <option value="population">总体方差（n）</option>
+              </select>
+            </label>
+            <label class="stats-field">
+              <span>趋势拟合</span>
+              <select id="fitType">
+                <option value="linear">线性拟合</option>
+                <option value="quadratic">二次拟合</option>
+                <option value="cubic">三次拟合</option>
+                <option value="exponential">指数拟合</option>
+                <option value="logarithmic">对数拟合</option>
+              </select>
+            </label>
+          </section>
+        </div>
+
+        <div id="probabilityControls" class="stats-controls" hidden>
+          <section class="stats-control-group">
+            <h2>分布</h2>
+            <label class="stats-field">
+              <span>选择分布</span>
+              <select id="distributionSelect"></select>
+            </label>
+            <div id="distributionParams" class="stats-param-fields"></div>
+            <div id="distributionParamErrors" class="stats-param-errors"></div>
+          </section>
+
+          <section class="stats-control-group">
+            <h2>概率计算</h2>
+            <label class="stats-field">
+              <span>计算类型</span>
+              <select id="probCalcType"></select>
+            </label>
+            <label id="probXField" class="stats-field">
+              <span id="probXLabel">x</span>
+              <input id="probX" type="number" step="any" value="0" />
+            </label>
+            <div id="probRangeFields" class="stats-field-row" hidden>
+              <label class="stats-field">
+                <span>区间下界 a</span>
+                <input id="probA" type="number" step="any" value="0" />
+              </label>
+              <label class="stats-field">
+                <span>区间上界 b</span>
+                <input id="probB" type="number" step="any" value="1" />
+              </label>
+            </div>
+            <p class="stats-hint" id="probCalcHint"></p>
+          </section>
+
+          <section class="stats-control-group stats-dist-info">
+            <h2>分布信息</h2>
+            <div id="distInfo" class="stats-info-list"></div>
+          </section>
+        </div>
+
+        <footer class="sidebar-footer">
+          <a class="text-btn home-link" href="../" title="返回 VisibleMath 主页"
+            >← 主页</a
+          >
+          <button id="helpBtn" class="text-btn" type="button">帮助</button>
+          <button id="exportPngBtn" class="text-btn" type="button">导出 PNG</button>
+        </footer>
+      </aside>
+
+      <main class="stats-main">
+        <header class="stats-topbar">
+          <div>
+            <h1 id="viewTitle">数据分析</h1>
+            <p id="viewSubtitle">编辑数据表，查看统计指标并绘制统计图</p>
+          </div>
+          <div class="stats-topbar-meta">
+            <span id="datasetBadge" class="stats-badge">6 行 · 4 列</span>
+          </div>
+        </header>
+
+        <section id="dataView" class="stats-view">
+          <div
+            id="dataChartTabs"
+            class="stats-chart-tabs"
+            role="tablist"
+            aria-label="统计图类型"
+          >
+            <button class="stats-chart-tab is-active" data-chart="bar" type="button" role="tab" aria-selected="true">条形图</button>
+            <button class="stats-chart-tab" data-chart="line" type="button" role="tab" aria-selected="false">折线图</button>
+            <button class="stats-chart-tab" data-chart="pie" type="button" role="tab" aria-selected="false">扇形图</button>
+            <button class="stats-chart-tab" data-chart="histogram" type="button" role="tab" aria-selected="false">直方图</button>
+            <button class="stats-chart-tab" data-chart="box" type="button" role="tab" aria-selected="false">箱线图</button>
+            <button class="stats-chart-tab" data-chart="scatter" type="button" role="tab" aria-selected="false">散点图</button>
+            <button class="stats-chart-tab" data-chart="trend" type="button" role="tab" aria-selected="false">趋势图</button>
+          </div>
+
+          <div class="stats-data-layout">
+            <section class="stats-table-panel">
+              <div class="stats-table-toolbar">
+                <span id="tableSummary">6 行 × 4 列</span>
+                <div class="stats-table-actions">
+                  <button id="addRowBtn" class="ghost-btn" type="button">添加行</button>
+                  <button id="addColumnBtn" class="ghost-btn" type="button">添加列</button>
+                </div>
+              </div>
+              <div class="stats-table-wrap">
+                <table id="dataTable" class="stats-table"></table>
+              </div>
+            </section>
+
+            <section class="stats-analysis-panel">
+              <div id="statsCards" class="stats-cards"></div>
+              <details id="growthSection" class="stats-growth" hidden>
+                <summary>同比 / 环比明细</summary>
+                <div id="growthTable" class="stats-growth-table"></div>
+              </details>
+              <div class="stats-chart-wrap">
+                <canvas id="dataChart" aria-label="统计图"></canvas>
+                <div id="dataChartMessage" class="stats-chart-message" hidden></div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="probabilityView" class="stats-view" hidden>
+          <div
+            id="probChartTabs"
+            class="stats-chart-tabs"
+            role="tablist"
+            aria-label="概率图类型"
+          >
+            <button class="stats-chart-tab is-active" data-prob-chart="density" type="button" role="tab" aria-selected="true">概率 / 密度</button>
+            <button class="stats-chart-tab" data-prob-chart="cdf" type="button" role="tab" aria-selected="false">累积分布</button>
+          </div>
+          <div class="stats-prob-layout">
+            <div class="stats-chart-wrap stats-prob-chart-wrap">
+              <canvas id="probChart" aria-label="概率分布图"></canvas>
+            </div>
+            <div id="probResults" class="stats-prob-results"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="helpDialog" class="help-dialog" aria-labelledby="helpTitle">
+      <div class="help-card">
+        <div class="dialog-head">
+          <h2 id="helpTitle">统计与概率</h2>
+          <form method="dialog">
+            <button class="icon-btn" type="submit" aria-label="关闭帮助">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </form>
+        </div>
+        <div class="dialog-body">
+          <p>
+            统计与概率模块包含两部分：数据分析和随机变量分布。数据分析支持手动表格、CSV 导入、描述统计、
+            增长率和多种统计图；概率分布支持 11 种常见离散和连续分布。
+          </p>
+          <h3>数据分析</h3>
+          <p>
+            直接编辑表格单元格即可更新结果。CSV 第一行如果是文本，会作为列名导入。使用「列映射」选择
+            数值列、权重列、X/Y 列和标签 / 时间列。标签列如果是 <code>2024-01</code>、
+            <code>2024-Q1</code>、<code>2024</code> 这类格式，会尝试计算同比和环比。
+          </p>
+          <p>
+            统计指标包括平均数、加权平均数、中位数、众数、极差、方差、标准差、四分位数、百分位数、
+            离差指标和相关系数。统计图支持条形、折线、扇形、直方图、箱线图、散点和趋势图；
+            趋势图可选择线性、二次、三次、指数或对数拟合，并显示拟合方程和 R²。
+          </p>
+          <h3>概率分布</h3>
+          <p>
+            选择分布并填写参数后，可以计算点概率 / 密度、左尾概率、右尾概率或区间概率。
+            离散分布使用概率质量函数，连续分布使用概率密度函数。右侧图表可以在概率 / 密度图
+            和累积分布图之间切换。
+          </p>
+          <p class="help-note">
+            连续分布在单点的概率为 0，因此点计算显示的是概率密度；区间概率通过累积分布函数计算。
+          </p>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="toast" class="stats-toast" role="status"></div>
+
+    <script type="module" src="../assets/js/stats/app.js"></script>
+  </body>
+</html>

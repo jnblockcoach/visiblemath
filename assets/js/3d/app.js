@@ -26,6 +26,8 @@ const DEFAULT_RANGE = Object.freeze({
   zMin: -6,
   zMax: 6,
 });
+const RANGE_PRESETS = [6, 10, 20];
+const GRID_MODES = new Set(["cartesian", "cylindrical", "spherical"]);
 
 const PALETTE = [
   "#2563eb",
@@ -65,6 +67,8 @@ const elements = {
   helpDialog: document.getElementById("helpDialog"),
   resetBtn: document.getElementById("resetBtn"),
   coordSystemSelect: document.getElementById("coordSystemSelect"),
+  gridModeSelect: document.getElementById("gridModeSelect"),
+  rangePresetSelect: document.getElementById("rangePresetSelect"),
   zoomIn: document.getElementById("zoomIn"),
   zoomOut: document.getElementById("zoomOut"),
   canvas: document.getElementById("plot3d"),
@@ -269,11 +273,39 @@ function formatRangeNumber(value) {
   return String(Number(value.toPrecision(10)));
 }
 
+function symmetricRange(limit) {
+  return {
+    xMin: -limit,
+    xMax: limit,
+    yMin: -limit,
+    yMax: limit,
+    zMin: -limit,
+    zMax: limit,
+  };
+}
+
+function rangePresetValue(range) {
+  const preset = RANGE_PRESETS.find((limit) =>
+    ["xMin", "xMax", "yMin", "yMax", "zMin", "zMax"].every((key) => {
+      const expected =
+        key.endsWith("Min") ? -limit : limit;
+      return Math.abs(range[key] - expected) < 1e-9;
+    }),
+  );
+  return preset ? String(preset) : "custom";
+}
+
+function syncRangePresetSelect(range) {
+  if (!elements.rangePresetSelect) return;
+  elements.rangePresetSelect.value = rangePresetValue(range);
+}
+
 function updateRangeNote(range) {
   elements.rangeNote.textContent =
     `x ∈ [${formatRangeNumber(range.xMin)}, ${formatRangeNumber(range.xMax)}] · ` +
     `y ∈ [${formatRangeNumber(range.yMin)}, ${formatRangeNumber(range.yMax)}] · ` +
     `z ∈ [${formatRangeNumber(range.zMin)}, ${formatRangeNumber(range.zMax)}]`;
+  syncRangePresetSelect(range);
 }
 
 function fillRangeFields(range) {
@@ -325,9 +357,24 @@ function applyRangeFields() {
     elements.rangeError.hidden = false;
     return;
   }
-  const next = plot.setRange(result.range, { fit: true });
-  updateRangeNote(next);
+  applyRange(result.range);
   closeRangeDialog();
+}
+
+function applyRange(range) {
+  const next = plot.setRange(range, { fit: true });
+  updateRangeNote(next);
+  return next;
+}
+
+function applyRangePreset(value) {
+  if (value === "custom") {
+    openRangeDialog();
+    return;
+  }
+  const limit = Number(value);
+  if (!Number.isFinite(limit) || limit <= 0) return;
+  applyRange(symmetricRange(limit));
 }
 
 /* --------------------------------- 主题 --------------------------------- */
@@ -970,9 +1017,31 @@ function syncCoordinatePlaceholder() {
     COORD_PLACEHOLDERS[coordinateSystem] || COORD_PLACEHOLDERS.cartesian;
 }
 if (elements.coordSystemSelect) {
-  elements.coordSystemSelect.addEventListener("change", syncCoordinatePlaceholder);
+  elements.coordSystemSelect.addEventListener("change", () => {
+    syncCoordinatePlaceholder();
+    if (elements.gridModeSelect) {
+      const mode = currentCoordinateSystem();
+      if (GRID_MODES.has(mode)) {
+        elements.gridModeSelect.value = mode;
+        plot.setGridMode(mode);
+      }
+    }
+  });
 }
 syncCoordinatePlaceholder();
+
+if (elements.gridModeSelect) {
+  elements.gridModeSelect.addEventListener("change", () => {
+    const mode = elements.gridModeSelect.value;
+    plot.setGridMode(GRID_MODES.has(mode) ? mode : "cartesian");
+  });
+}
+
+if (elements.rangePresetSelect) {
+  elements.rangePresetSelect.addEventListener("change", () => {
+    applyRangePreset(elements.rangePresetSelect.value);
+  });
+}
 
 elements.themeBtn.addEventListener("click", () => {
   applyTheme(theme === "dark" ? "light" : "dark");
@@ -996,6 +1065,9 @@ elements.rangeDefault.addEventListener("click", () => {
   elements.rangeError.textContent = "";
 });
 elements.rangeCancel.addEventListener("click", closeRangeDialog);
+elements.rangeDialog.addEventListener("close", () => {
+  syncRangePresetSelect(plot.getRange?.() || DEFAULT_RANGE);
+});
 elements.rangeDialog.addEventListener("click", (event) => {
   if (event.target === elements.rangeDialog) closeRangeDialog();
 });

@@ -1,5 +1,9 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import {
+  buildGridPositions,
+  normalizeGridMode,
+} from "./grid.js";
 
 const DEFAULT_RANGE = Object.freeze({
   xMin: -6,
@@ -16,16 +20,6 @@ const DEFAULT_CAMERA = new THREE.Vector3(15, 18, 13);
 const DEFAULT_TARGET = new THREE.Vector3(0, 0, 0);
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
-function niceStep(span, target = 10) {
-  const rough = span / Math.max(1, target);
-  if (!Number.isFinite(rough) || rough <= 0) return 1;
-  const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const normalized = rough / magnitude;
-  const multiplier =
-    normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
-  return multiplier * magnitude;
-}
 
 function normalizeRange(range) {
   const source = { ...DEFAULT_RANGE, ...(range || {}) };
@@ -92,6 +86,7 @@ export class Plot3D {
     this.needsRender = true;
     this.meshCache = new Map();
     this.range = { ...DEFAULT_RANGE };
+    this.gridMode = normalizeGridMode(options.gridMode);
 
     try {
       this.renderer = new THREE.WebGLRenderer({
@@ -242,39 +237,21 @@ export class Plot3D {
     const ySpan = yMax - yMin;
     const zSpan = zMax - zMin;
     const maxSpan = Math.max(xSpan, ySpan, zSpan);
-    const gridZ = zMin + Math.max(0.0001, zSpan * 0.0002);
-    const xStep = niceStep(xSpan, 12);
-    const yStep = niceStep(ySpan, 12);
-    const gridPositions = [];
+    const gridPositions = buildGridPositions(this.range, this.gridMode);
 
-    for (
-      let value = Math.ceil((xMin - 1e-9) / xStep) * xStep;
-      value <= xMax + xStep * 1e-9;
-      value += xStep
-    ) {
-      if (Math.abs(value) < xStep * 1e-9) continue;
-      gridPositions.push(value, yMin, gridZ, value, yMax, gridZ);
+    if (gridPositions.length > 0) {
+      const gridGeometry = new THREE.BufferGeometry();
+      gridGeometry.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(gridPositions, 3),
+      );
+      const gridMaterial = new THREE.LineBasicMaterial({
+        color: colors.grid,
+        transparent: true,
+        opacity: this.theme === "dark" ? 0.65 : 0.72,
+      });
+      this.helperGroup.add(new THREE.LineSegments(gridGeometry, gridMaterial));
     }
-    for (
-      let value = Math.ceil((yMin - 1e-9) / yStep) * yStep;
-      value <= yMax + yStep * 1e-9;
-      value += yStep
-    ) {
-      if (Math.abs(value) < yStep * 1e-9) continue;
-      gridPositions.push(xMin, value, gridZ, xMax, value, gridZ);
-    }
-
-    const gridGeometry = new THREE.BufferGeometry();
-    gridGeometry.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(gridPositions, 3),
-    );
-    const gridMaterial = new THREE.LineBasicMaterial({
-      color: colors.grid,
-      transparent: true,
-      opacity: this.theme === "dark" ? 0.65 : 0.72,
-    });
-    this.helperGroup.add(new THREE.LineSegments(gridGeometry, gridMaterial));
 
     const corners = [
       [xMin, yMin, zMin],
@@ -381,6 +358,18 @@ export class Plot3D {
 
   getRange() {
     return { ...this.range };
+  }
+
+  setGridMode(mode) {
+    this.gridMode = normalizeGridMode(mode);
+    if (!this.available) return this.gridMode;
+    this.buildHelpers();
+    this.render();
+    return this.gridMode;
+  }
+
+  getGridMode() {
+    return this.gridMode;
   }
 
   clearFunctionMeshes() {

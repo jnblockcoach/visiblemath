@@ -5,7 +5,7 @@
  * 对无法可靠判断的项目会返回 HARD 提示。
  */
 
-import { compileAstForAnalysis } from "./math.js?v=0.7";
+import { compileAstForAnalysis } from "./math.js?v=1.0.1";
 
 export const ANALYSIS_HARD =
   "由于太过困难，这项分析使计算机无能为力。";

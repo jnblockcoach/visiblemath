@@ -138,6 +138,23 @@
             <option value="spherical">球坐标 (r, θ, φ)</option>
           </select>
         </div>
+        <div class="add-coord-row">
+          <label for="gridModeSelect">网格</label>
+          <select id="gridModeSelect" aria-label="三维坐标网格类型">
+            <option value="cartesian">直角坐标网格</option>
+            <option value="cylindrical">柱坐标网格</option>
+            <option value="spherical">球坐标 / 极坐标网格</option>
+          </select>
+        </div>
+        <div class="add-coord-row">
+          <label for="rangePresetSelect">显示范围</label>
+          <select id="rangePresetSelect" aria-label="显示范围预设">
+            <option value="6">x / y / z ∈ [-6, 6]</option>
+            <option value="10">x / y / z ∈ [-10, 10]</option>
+            <option value="20">x / y / z ∈ [-20, 20]</option>
+            <option value="custom">自定义…</option>
+          </select>
+        </div>
 
         <div class="list-header">
           <span>图像</span>
@@ -162,7 +179,7 @@
         <footer class="sidebar-footer">
           <a class="text-btn home-link" href="../" title="返回 VisibleMath 主页">← 主页</a>
           <button id="helpBtn" class="text-btn" type="button">语法帮助</button>
-          <button id="rangeBtn" class="text-btn" type="button">显示范围</button>
+          <button id="rangeBtn" class="text-btn" type="button">自定义范围</button>
           <button id="resetBtn" class="text-btn" type="button">重置视图</button>
         </footer>
       </aside>
@@ -356,6 +373,8 @@
           <h3>坐标系</h3>
           <p>
             输入框下方可以选择每条方程使用的坐标系，列表中显示「直 / 柱 / 球」标记，点击标记可循环切换。
+            侧栏的「网格」可选直角坐标、柱坐标或球坐标（三维极坐标）网格，
+            切换方程坐标系时会自动跟随，也可以单独选择其他网格。
           </p>
           <ul class="example-list">
             <li><strong>直角坐标</strong>：坐标 <code>x, y, z</code>，例如 <code>z = sin(x)cos(y)</code>、<code>x^2 + y^2 + z^2 = 9</code></li>
@@ -411,7 +430,10 @@
           <h3>显示范围、显示区间与操作</h3>
           <p>
             3D 视图默认显示 <code>x, y, z ∈ [-6, 6]</code>，超出范围的部分会被裁剪。
-            侧栏的「显示范围」设置所有图像共用的全局显示范围；每条图像下方还可以填写
+            侧栏的「显示范围」可快速切换 <code>[-6, 6]</code>、<code>[-10, 10]</code>、
+            <code>[-20, 20]</code> 预设，选择「自定义…」或底部「自定义范围」可以输入任意
+            <code>x</code>、<code>y</code>、<code>z</code> 范围；范围变化后网格、坐标轴和曲面会立即更新。
+            全局显示范围由所有图像共用；每条图像下方还可以填写
             <code>x</code>、<code>y</code>、<code>z</code> 的显示区间（留空表示不限制），
             与全局范围取交集后只绘制该区间内的部分。
           </p>
@@ -440,7 +462,8 @@
         </div>
         <div class="dialog-body">
           <p>
-            设置 x、y、z 三个方向的采样与显示范围。范围变化后会自动重建曲面，
+            设置 x、y、z 三个方向的采样与显示范围（也可在侧栏直接选择快捷范围）。
+            范围变化后会自动重建网格、坐标轴和曲面，
             并将视图调整到新的范围中心。
           </p>
           <form id="rangeForm">

@@ -28,7 +28,6 @@ echo "2D 绘图器：${URL}/2d/"
 echo "3D 绘图器：${URL}/3d/"
 echo "平面几何绘图板：${URL}/geometry/"
 echo "统计与概率：${URL}/stats/"
-echo "立体几何绘图板：${URL}/solid/"
 echo "按 Ctrl+C 停止服务器。"
 echo
 

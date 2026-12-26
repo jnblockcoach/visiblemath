@@ -799,10 +799,6 @@ button {
 .tool-card:nth-child(4) {
   animation-delay: 0.27s;
 }
-.tool-card:nth-child(5) {
-  animation-delay: 0.32s;
-}
-
 .accent-blue {
   --card-accent: #2563eb;
   --card-soft: #edf3ff;
@@ -816,11 +812,6 @@ button {
 .accent-amber {
   --card-accent: #c97a07;
   --card-soft: #fff7e6;
-}
-
-.accent-violet {
-  --card-accent: #7c3aed;
-  --card-soft: #f4efff;
 }
 
 .accent-rose {
@@ -841,11 +832,6 @@ button {
 [data-theme="dark"] .accent-amber {
   --card-accent: #f2b84b;
   --card-soft: #2a2112;
-}
-
-[data-theme="dark"] .accent-violet {
-  --card-accent: #b49aff;
-  --card-soft: #241b38;
 }
 
 [data-theme="dark"] .accent-rose {

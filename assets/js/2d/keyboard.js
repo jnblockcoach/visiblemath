@@ -2,7 +2,7 @@ import {
   FUNCTION_GROUPS,
   compileEquationSet,
   getFunctionArity,
-} from "./math.js?v=0.7";
+} from "./math.js?v=1.0.1";
 import {
   GREEK_LOWER,
   GREEK_UPPER,
@@ -10,9 +10,9 @@ import {
   LATIN_UPPER,
   symbolName,
   symbolRole,
-} from "./symbols.js?v=0.7";
-import { renderLatexInto } from "../shared/latex.js?v=0.7";
-import { createMathKeyboard } from "../shared/math-keyboard.js?v=0.7";
+} from "./symbols.js?v=1.0.1";
+import { renderLatexInto } from "../shared/latex.js?v=1.0.1";
+import { createMathKeyboard } from "../shared/math-keyboard.js?v=1.0.1";
 
 export function createKeyboard() {
   return createMathKeyboard({

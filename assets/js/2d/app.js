@@ -1,14 +1,14 @@
-import { compileEquationSet } from "./math.js?v=0.7";
-import { Plot } from "./plot.js?v=0.7";
-import { createKeyboard } from "./keyboard.js?v=0.7";
-import { analyzeFunction } from "./analysis.js?v=0.7";
-import { renderLatexInto } from "../shared/latex.js?v=0.7";
-import { bindThemeStorage, updateThemeColor } from "../shared/theme.js?v=0.7";
+import { compileEquationSet } from "./math.js?v=1.0.1";
+import { Plot } from "./plot.js?v=1.0.1";
+import { createKeyboard } from "./keyboard.js?v=1.0.1";
+import { analyzeFunction } from "./analysis.js?v=1.0.1";
+import { renderLatexInto } from "../shared/latex.js?v=1.0.1";
+import { bindThemeStorage, updateThemeColor } from "../shared/theme.js?v=1.0.1";
 import {
   isGreekSymbol,
   isParameterSymbol,
   symbolName,
-} from "./symbols.js?v=0.7";
+} from "./symbols.js?v=1.0.1";
 
 const LEGACY_STORAGE_KEYS = ["functiondraw:v1", "visiblemath:3d:v1"];
 

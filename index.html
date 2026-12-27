@@ -36,7 +36,7 @@
         document.documentElement.dataset.theme = theme;
       })();
     </script>
-    <link rel="stylesheet" href="assets/css/home.css?v=1.0.1" />
+    <link rel="stylesheet" href="assets/css/home.css?v=1.1.0" />
   </head>
   <body>
     <div class="grid-backdrop" aria-hidden="true"></div>
@@ -67,7 +67,16 @@
 
           <nav class="header-nav" aria-label="主导航">
             <a class="nav-link" href="#tools">数学工具</a>
-            <span class="version-pill">v1.0.1</span>
+            <a
+              id="pluginsBtn"
+              class="nav-action"
+              href="plugins/"
+              title="管理插件"
+            >
+              插件
+              <span id="pluginBadge" class="plugin-badge" hidden>0</span>
+            </a>
+            <span class="version-pill">v1.1.0</span>
             <button
               id="themeToggle"
               class="icon-btn theme-toggle"
@@ -360,12 +369,12 @@
         <div class="footer-inner">
           <span class="footer-brand">VisibleMath</span>
           <span class="footer-note">可视化数学工作台 · 本地运行</span>
-          <span class="footer-version">v1.0.1</span>
+          <span class="footer-version">v1.1.0</span>
           <span class="footer-year" id="year">2026</span>
         </div>
       </footer>
     </div>
 
-    <script src="assets/js/home.js?v=1.0.1"></script>
+    <script type="module" src="assets/js/home.js?v=1.1.0"></script>
   </body>
 </html>

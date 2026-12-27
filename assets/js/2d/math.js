@@ -13,7 +13,7 @@ import {
   isParameterSymbol,
   isGreekSymbol,
   symbolToLatex,
-} from "./symbols.js?v=1.0.1";
+} from "./symbols.js?v=1.1.0";
 
 export const CONSTANTS = Object.freeze({
   e: Math.E,

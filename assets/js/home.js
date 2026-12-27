@@ -1,3 +1,8 @@
+import {
+  PLUGIN_PREFERENCE_STORAGE_KEY,
+  loadPluginCatalog,
+} from "./shared/plugin-settings.js?v=1.1.0";
+
 (() => {
   for (const key of ["functiondraw:v1", "visiblemath:3d:v1"]) {
     try {
@@ -11,6 +16,9 @@
   const themeButton = document.getElementById("themeToggle");
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const year = document.getElementById("year");
+  const pluginsButton = document.getElementById("pluginsBtn");
+  const pluginBadge = document.getElementById("pluginBadge");
+  let pluginCatalog = { plugins: [], categories: [], errors: [] };
 
   const ICONS = {
     moon: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.3 15.4A8.6 8.6 0 0 1 8.6 3.7a8.6 8.6 0 1 0 11.7 11.7Z"/></svg>`,
@@ -42,6 +50,37 @@
     }
   }
 
+  function updatePluginBadge() {
+    if (!pluginBadge) return;
+    const total = pluginCatalog.plugins.length;
+    const enabled = pluginCatalog.plugins.filter(
+      (plugin) => plugin.enabled,
+    ).length;
+    pluginBadge.hidden = total === 0;
+    pluginBadge.textContent = `${enabled}/${total}`;
+    if (pluginsButton) {
+      pluginsButton.title =
+        total > 0
+          ? `管理插件（已启用 ${enabled} / 检测到 ${total}）`
+          : "管理插件";
+      pluginsButton.setAttribute(
+        "aria-label",
+        total > 0
+          ? `管理插件，已启用 ${enabled} / 检测到 ${total}`
+          : "管理插件",
+      );
+    }
+  }
+
+  async function refreshPluginBadge() {
+    try {
+      pluginCatalog = await loadPluginCatalog();
+    } catch {
+      pluginCatalog = { plugins: [], categories: [], errors: [] };
+    }
+    updatePluginBadge();
+  }
+
   applyTheme(root.dataset.theme === "dark" ? "dark" : "light", false);
 
   if (themeButton) {
@@ -58,9 +97,15 @@
     ) {
       applyTheme(event.newValue, false);
     }
+    if (event.key === PLUGIN_PREFERENCE_STORAGE_KEY) {
+      void refreshPluginBadge();
+    }
   });
 
   if (year) {
     year.textContent = String(new Date().getFullYear());
   }
+
+  updatePluginBadge();
+  void refreshPluginBadge();
 })();

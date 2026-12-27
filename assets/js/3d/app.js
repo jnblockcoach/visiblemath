@@ -4,6 +4,10 @@ import { createKeyboard } from "./keyboard.js";
 import { renderLatexInto } from "../shared/latex.js";
 import { bindThemeStorage, updateThemeColor } from "../shared/theme.js";
 import {
+  isPluginEnabled,
+  pluginPreferenceKey,
+} from "../shared/plugin-settings.js";
+import {
   isGreekSymbol,
   isParameterSymbol,
   symbolName,
@@ -123,6 +127,134 @@ const COORD_SHORT = {
   spherical: "球",
 };
 const COORD_ORDER = ["cartesian", "cylindrical", "spherical"];
+const FEATURE_SOURCE = "3d";
+const COORD_FEATURE_IDS = {
+  cartesian: "coord-cartesian",
+  cylindrical: "coord-cylindrical",
+  spherical: "coord-spherical",
+};
+const GRID_FEATURE_IDS = {
+  cartesian: "grid-cartesian",
+  cylindrical: "grid-cylindrical",
+  spherical: "grid-spherical",
+};
+const FEATURE_LABELS = {
+  surface: "显式曲面",
+  implicit: "隐式曲面",
+  system: "方程组",
+  "coord-cartesian": "直角坐标",
+  "coord-cylindrical": "柱坐标",
+  "coord-spherical": "球坐标",
+  "grid-cartesian": "直角坐标网格",
+  "grid-cylindrical": "柱坐标网格",
+  "grid-spherical": "球坐标 / 极坐标网格",
+  parameters: "参数滑动条",
+  "display-bounds": "显示区间",
+  "display-range": "显示范围",
+};
+let featureHintTimer = null;
+
+function featureEnabled(id) {
+  return isPluginEnabled(pluginPreferenceKey(FEATURE_SOURCE, id), true);
+}
+
+function enabledCoordinateSystems() {
+  return COORD_ORDER.filter((system) =>
+    featureEnabled(COORD_FEATURE_IDS[system]),
+  );
+}
+
+function featureIdForResult(result) {
+  if (!result || result.empty || result.error) return null;
+  if (result.system) return "system";
+  if (result.mode === "implicit") return "implicit";
+  if (result.mode === "surface") return "surface";
+  return null;
+}
+
+function showFeatureNotice(message) {
+  elements.plotHint.textContent = message;
+  elements.plotHint.classList.remove("is-hidden");
+  hintHidden = false;
+  clearTimeout(featureHintTimer);
+  featureHintTimer = setTimeout(() => hideHint(), 2600);
+}
+
+function validateFunctionExpression(expr, coordinateSystem) {
+  if (!featureEnabled(COORD_FEATURE_IDS[coordinateSystem])) {
+    showFeatureNotice(
+      `插件「${COORD_LABELS[coordinateSystem] || coordinateSystem}」已停用`,
+    );
+    return null;
+  }
+  const result = compileEquationSet(expr, { coordinateSystem });
+  const id = featureIdForResult(result);
+  if (id && !featureEnabled(id)) {
+    showFeatureNotice(`插件「${FEATURE_LABELS[id]}」已停用`);
+    return null;
+  }
+  return result;
+}
+
+function setOptionVisible(option, visible) {
+  option.hidden = !visible;
+  option.disabled = !visible;
+  option.style.display = visible ? "" : "none";
+}
+
+function applyFeatureControls() {
+  const coordinates = enabledCoordinateSystems();
+  if (elements.coordSystemSelect) {
+    for (const option of elements.coordSystemSelect.options) {
+      setOptionVisible(
+        option,
+        featureEnabled(COORD_FEATURE_IDS[option.value]),
+      );
+    }
+    const row = elements.coordSystemSelect.closest(".add-coord-row");
+    if (coordinates.length === 0) {
+      elements.coordSystemSelect.disabled = true;
+      if (row) row.style.display = "none";
+    } else if (!coordinates.includes(elements.coordSystemSelect.value)) {
+      elements.coordSystemSelect.value = coordinates[0];
+    }
+  }
+
+  const grids = COORD_ORDER.filter((mode) =>
+    featureEnabled(GRID_FEATURE_IDS[mode]),
+  );
+  if (elements.gridModeSelect) {
+    for (const option of elements.gridModeSelect.options) {
+      setOptionVisible(
+        option,
+        featureEnabled(GRID_FEATURE_IDS[option.value]),
+      );
+    }
+    const row = elements.gridModeSelect.closest(".add-coord-row");
+    if (grids.length === 0) {
+      elements.gridModeSelect.disabled = true;
+      if (row) row.style.display = "none";
+      plot.setGridMode("none");
+    } else {
+      const preferred = grids.includes(elements.gridModeSelect.value)
+        ? elements.gridModeSelect.value
+        : grids[0];
+      elements.gridModeSelect.value = preferred;
+      plot.setGridMode(preferred);
+    }
+  }
+
+  if (!featureEnabled("display-range")) {
+    if (elements.rangePresetSelect) {
+      const row = elements.rangePresetSelect.closest(".add-coord-row");
+      if (row) row.style.display = "none";
+    }
+    if (elements.rangeBtn) {
+      elements.rangeBtn.hidden = true;
+      elements.rangeBtn.style.display = "none";
+    }
+  }
+}
 
 function defaultBounds() {
   return {
@@ -252,6 +384,7 @@ const plot = new Plot3D(elements.canvas, {
   },
 });
 
+applyFeatureControls();
 compileAll();
 refreshParameters();
 syncPlot();
@@ -611,7 +744,8 @@ function createParameterControl(symbol) {
 }
 
 function renderParameterPanel() {
-  const hasParameters = activeParameterSymbols.length > 0;
+  const hasParameters =
+    featureEnabled("parameters") && activeParameterSymbols.length > 0;
   document.body.classList.toggle("has-parameters", hasParameters);
   elements.paramPanel.hidden = !hasParameters;
   elements.paramCount.textContent = String(activeParameterSymbols.length);
@@ -678,8 +812,13 @@ function openKeyboardForEdit(func) {
     title: `编辑方程（${COORD_LABELS[keyboardCoordinateSystem]}）`,
     applyLabel: "保存",
     onSubmit: (expr) => {
+      const nextResult = validateFunctionExpression(
+        expr,
+        keyboardCoordinateSystem,
+      );
+      if (!nextResult) return false;
       func.expr = expr;
-      compiled.set(func.id, compileForFunction(func));
+      compiled.set(func.id, nextResult);
       refreshParameters();
       renderList();
       syncPlot();
@@ -877,9 +1016,13 @@ function createFunctionRow(func, index) {
   coordBtn.title = `坐标系：${COORD_LABELS[coordSystem]}（点击切换）`;
   coordBtn.setAttribute("aria-label", coordBtn.title);
   coordBtn.addEventListener("click", () => {
-    const currentIndex = COORD_ORDER.indexOf(coordSystem);
-    func.coordinateSystem =
-      COORD_ORDER[(currentIndex + 1) % COORD_ORDER.length];
+    const enabled = enabledCoordinateSystems();
+    if (enabled.length < 2) return;
+    let index = COORD_ORDER.indexOf(coordSystem);
+    do {
+      index = (index + 1) % COORD_ORDER.length;
+    } while (!enabled.includes(COORD_ORDER[index]));
+    func.coordinateSystem = COORD_ORDER[index];
     compiled.set(func.id, compileForFunction(func));
     refreshParameters();
     renderList();
@@ -894,7 +1037,10 @@ function createFunctionRow(func, index) {
   errorElement.setAttribute("role", "status");
   if (result.error) errorElement.textContent = result.error;
 
-  const boundsEditor = result.empty ? null : createBoundsEditor(func);
+  const boundsEditor =
+    result.empty || !featureEnabled("display-bounds")
+      ? null
+      : createBoundsEditor(func);
   li.append(
     row,
     ...(boundsEditor ? [boundsEditor] : []),
@@ -947,18 +1093,21 @@ function renderList() {
 function addFunction(expr) {
   const trimmed = expr.trim();
   if (!trimmed) return false;
+  const coordinateSystem = currentCoordinateSystem();
+  const result = validateFunctionExpression(trimmed, coordinateSystem);
+  if (!result) return false;
 
   const func = {
     id: newId(),
     expr: trimmed,
     color: pickColor(),
     visible: true,
-    coordinateSystem: currentCoordinateSystem(),
+    coordinateSystem,
     bounds: defaultBounds(),
   };
 
   state.functions.push(func);
-  compiled.set(func.id, compileForFunction(func));
+  compiled.set(func.id, result);
   refreshParameters();
   renderList();
   syncPlot();
@@ -1021,7 +1170,10 @@ if (elements.coordSystemSelect) {
     syncCoordinatePlaceholder();
     if (elements.gridModeSelect) {
       const mode = currentCoordinateSystem();
-      if (GRID_MODES.has(mode)) {
+      if (
+        GRID_MODES.has(mode) &&
+        featureEnabled(GRID_FEATURE_IDS[mode])
+      ) {
         elements.gridModeSelect.value = mode;
         plot.setGridMode(mode);
       }
@@ -1033,7 +1185,9 @@ syncCoordinatePlaceholder();
 if (elements.gridModeSelect) {
   elements.gridModeSelect.addEventListener("change", () => {
     const mode = elements.gridModeSelect.value;
-    plot.setGridMode(GRID_MODES.has(mode) ? mode : "cartesian");
+    if (GRID_MODES.has(mode) && featureEnabled(GRID_FEATURE_IDS[mode])) {
+      plot.setGridMode(mode);
+    }
   });
 }
 

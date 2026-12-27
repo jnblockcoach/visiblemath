@@ -23,11 +23,19 @@ import {
   intersectShapes,
   projectPointOnLine,
   circumcircle,
-  tangentPoints,
   transformKeepsCircles,
   transformModeLabel,
 } from "./geometry.js";
 import { GeometryRenderer } from "./render.js";
+import {
+  GeometryPluginRegistry,
+  loadPluginManifest,
+} from "./plugins.js";
+import {
+  PLUGIN_SOURCES,
+  isPluginEnabled,
+  pluginPreferenceKey,
+} from "../shared/plugin-settings.js";
 
 const ICONS = {
   eye: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.75"/></svg>`,
@@ -103,7 +111,7 @@ const undoStack = [];
 const redoStack = [];
 const pointers = new Map();
 
-const TOOL_GROUPS = [
+const BASE_TOOL_GROUPS = [
   {
     id: "draw",
     label: "绘图",
@@ -198,11 +206,6 @@ const TOOL_GROUPS = [
         id: "regular",
         label: "正多边形",
         hint: "点击中心点和第一个顶点，然后输入边数",
-      },
-      {
-        id: "tangent",
-        label: "切线",
-        hint: "选择一个圆和圆外一点，创建切点与切线",
       },
       {
         id: "bisector",
@@ -315,12 +318,11 @@ const TOOL_GROUPS = [
   },
 ];
 
+let TOOL_GROUPS = [];
 const TOOL_MAP = new Map();
-for (const group of TOOL_GROUPS) {
-  for (const tool of group.tools) {
-    TOOL_MAP.set(tool.id, { ...tool, group: group.id });
-  }
-}
+const pluginRegistry = new GeometryPluginRegistry();
+const pluginCatalogWarnings = [];
+let bootstrapped = false;
 
 /* ------------------------------- 基础工具 ------------------------------- */
 
@@ -510,6 +512,7 @@ function buildToolbar() {
 
   elements.toolRow.replaceChildren();
   const group = TOOL_GROUPS.find((item) => item.id === activeGroup);
+  if (!group) return;
   for (const tool of group.tools) {
     const button = makeElement("button", {
       type: "button",
@@ -562,7 +565,11 @@ function resetToolState() {
 
 function updateToolHint() {
   const tool = TOOL_MAP.get(activeTool);
-  let text = tool?.hint || "从工具栏选择工具";
+  let text =
+    tool?.hint ||
+    (TOOL_GROUPS.length === 0
+      ? "当前页面没有启用的工具插件"
+      : "从工具栏选择工具");
   if (activeTool === "polygon" && toolState.points.length > 0) {
     text = `已选 ${toolState.points.length} 个顶点；继续点击，或点击起点 / 双击 / Enter 完成`;
   } else if (activeTool === "segment" && toolState.points.length === 1) {
@@ -1730,6 +1737,19 @@ function updatePreview() {
     preview.label = { text: "点击向量终点" };
   }
 
+  if (tool.pluginId && typeof tool.onPreview === "function") {
+    const customPreview = tool.onPreview(pluginApi, {
+      preview,
+      pendingPoints: pointsFromPending(),
+      pendingObjects: objectsFromPending(),
+      pointer: lastPointer,
+    });
+    if (customPreview !== undefined) {
+      renderer.setPreview(customPreview);
+      return;
+    }
+  }
+
   renderer.setPreview(preview);
 }
 
@@ -1737,6 +1757,9 @@ async function handleToolClick(event, context) {
   const { world, rawWorld, hit } = context;
   const tool = TOOL_MAP.get(activeTool);
   if (!tool || tool.action) return;
+  if (tool.pluginId) {
+    return tool.onClick(pluginApi, context);
+  }
 
   switch (activeTool) {
     case "select":
@@ -2123,71 +2146,6 @@ async function handleToolClick(event, context) {
       pushUndo(before);
       resetToolState();
       refreshAll();
-      return;
-    }
-
-    case "tangent": {
-      const createTangents = (circle, point) => {
-        const tangentPointList = tangentPoints(
-          circle.center,
-          circle.radius,
-          point,
-        );
-        if (tangentPointList.length === 0) {
-          showToast("该点在圆内，不存在实切线。", "error");
-          resetToolState();
-          return;
-        }
-
-        const newObjects = [];
-        tangentPointList.forEach((_, branch) => {
-          newObjects.push({
-            type: "point",
-            subtype: "tangent",
-            circleId: circle.id,
-            pointId: point.id,
-            branch,
-          });
-          newObjects.push({
-            type: "line",
-            subtype: "tangent",
-            circleId: circle.id,
-            pointId: point.id,
-            branch,
-          });
-        });
-        addObjects(newObjects, { select: true });
-        resetToolState();
-        updateToolHint();
-      };
-
-      if (toolState.objects.length && hit?.type === "point") {
-        createTangents(objectsFromPending()[0], hit);
-        return;
-      }
-
-      if (toolState.points.length && hit?.type === "circle") {
-        createTangents(hit, pointsFromPending()[0]);
-        return;
-      }
-
-      if (!toolState.objects.length && hit?.type === "circle") {
-        pushPendingObject(hit);
-        return;
-      }
-
-      if (!toolState.points.length && hit?.type === "point") {
-        pushPendingPoint(hit);
-        return;
-      }
-
-      if (toolState.objects.length) {
-        const point = getOrCreatePointFromClick(hit, world);
-        createTangents(objectsFromPending()[0], point);
-        return;
-      }
-
-      showToast("请选择一个圆和一个点。", "error");
       return;
     }
 
@@ -2740,8 +2698,11 @@ function finishDrag() {
 }
 
 function cancelPendingTool() {
-  if (activeTool !== "select") {
-    setTool("select");
+  const fallbackTool = TOOL_MAP.has("select")
+    ? "select"
+    : TOOL_MAP.keys().next().value || "";
+  if (activeTool !== fallbackTool && fallbackTool) {
+    setTool(fallbackTool);
   } else {
     resetToolState();
     renderer.setPreview(null);
@@ -3198,6 +3159,190 @@ function exportPNG() {
   showToast("PNG 已导出。");
 }
 
+/* -------------------------------- 插件系统 ------------------------------- */
+
+function rebuildToolCatalog() {
+  pluginCatalogWarnings.length = 0;
+  const sourceId = "geometry";
+  const groups = BASE_TOOL_GROUPS.map((group) => ({
+    id: group.id,
+    label: group.label,
+    tools: group.tools
+      .filter((tool) =>
+        isPluginEnabled(
+          pluginPreferenceKey(sourceId, tool.id),
+          true,
+        ),
+      )
+      .map((tool) => ({ ...tool, group: group.id })),
+  }));
+  const catalog = new Map();
+  for (const group of groups) {
+    for (const tool of group.tools) catalog.set(tool.id, tool);
+  }
+
+  for (const tool of pluginRegistry.listTools()) {
+    if (catalog.has(tool.id)) {
+      pluginCatalogWarnings.push(
+        `插件 "${tool.pluginId}" 的工具 "${tool.id}" 与已有工具冲突，已跳过。`,
+      );
+      continue;
+    }
+    let group = groups.find((item) => item.id === tool.group);
+    if (!group) {
+      const groupInfo = pluginRegistry.getGroup(tool.group);
+      const pluginInfo = pluginRegistry.getPlugin(tool.pluginId);
+      group = {
+        id: tool.group,
+        label: groupInfo?.label || pluginInfo?.name || tool.group,
+        tools: [],
+      };
+      groups.push(group);
+    }
+    group.tools.push(tool);
+    catalog.set(tool.id, tool);
+  }
+
+  TOOL_GROUPS = groups.filter((group) => group.tools.length > 0);
+  TOOL_MAP.clear();
+  for (const [id, tool] of catalog) TOOL_MAP.set(id, tool);
+}
+
+function ensureActiveTool() {
+  if (TOOL_MAP.has(activeTool)) {
+    activeGroup = TOOL_MAP.get(activeTool).group;
+    return;
+  }
+  const fallback = TOOL_MAP.has("select")
+    ? "select"
+    : TOOL_MAP.keys().next().value || "";
+  activeTool = fallback;
+  activeGroup = TOOL_MAP.get(fallback)?.group || TOOL_GROUPS[0]?.id || "draw";
+  if (!fallback) resetToolState();
+}
+
+function createPluginApi() {
+  return {
+    scene,
+    renderer,
+    get activeTool() {
+      return activeTool;
+    },
+    get selection() {
+      return new Set(selection);
+    },
+    pointsFromPending,
+    objectsFromPending,
+    pushPendingPoint,
+    pushPendingObject,
+    getOrCreatePointFromClick,
+    addObject: (object, options) => addObject(object, options),
+    addObjects: (objects, options) => addObjects(objects, options),
+    setSelection(ids) {
+      selection = new Set(
+        [...(ids || [])].filter((id) => scene.get(id)),
+      );
+      renderer.setSelection(selection);
+      renderObjectList();
+      renderPropertyPanel();
+    },
+    showToast,
+    resetToolState,
+    updateToolHint,
+    refreshAll,
+    requestRender: () => renderer.requestRender(),
+  };
+}
+
+const pluginApi = createPluginApi();
+
+function registerPluginDefinition(plugin, { source = "inline" } = {}) {
+  const registered = pluginRegistry.register(plugin, { source });
+  rebuildToolCatalog();
+  ensureActiveTool();
+  if (bootstrapped) {
+    buildToolbar();
+    updateToolHint();
+  }
+  if (pluginCatalogWarnings.length > 0) {
+    for (const warning of pluginCatalogWarnings) {
+      console.warn("[VisibleMath Geometry]", warning);
+    }
+    showToast(pluginCatalogWarnings[0], "error");
+  }
+  return registered;
+}
+
+async function registerPlugin(plugin, { source = "window" } = {}) {
+  const registered = registerPluginDefinition(plugin, { source });
+  if (typeof plugin.setup === "function") {
+    await plugin.setup(pluginApi);
+  }
+  return registered;
+}
+
+async function loadGeometryPlugins() {
+  const source = PLUGIN_SOURCES.find((item) => item.id === "geometry");
+  const sourceId = source?.id || "geometry";
+  const manifestUrl =
+    source?.manifestUrl ||
+    new URL(
+      "../../../plugins/geometry/manifest.json",
+      import.meta.url,
+    ).href;
+  try {
+    const results = await loadPluginManifest({
+      manifestUrl,
+      register: (plugin, meta) => registerPluginDefinition(plugin, meta),
+      api: pluginApi,
+      shouldLoad: (entry) => {
+        const pluginId =
+          typeof entry === "object" ? String(entry.id ?? "").trim() : "";
+        if (!pluginId) {
+          return !(typeof entry === "object" && entry.enabled === false);
+        }
+        const fallback = !(
+          typeof entry === "object" && entry.enabled === false
+        );
+        return isPluginEnabled(
+          pluginPreferenceKey(sourceId, pluginId),
+          fallback,
+        );
+      },
+      onError: (error, entry) => {
+        console.warn("[VisibleMath Geometry] 插件加载失败：", error, entry);
+      },
+    });
+    if (results.some((result) => result.ok && !result.skipped)) {
+      rebuildToolCatalog();
+      if (bootstrapped) {
+        buildToolbar();
+        updateToolHint();
+      }
+    }
+    const failures = results.filter((result) => !result.ok);
+    if (failures.length > 0) {
+      showToast(
+        `有 ${failures.length} 个几何插件加载失败，详情见控制台。`,
+        "error",
+      );
+    }
+  } catch (error) {
+    console.warn("[VisibleMath Geometry] 插件清单加载失败：", error);
+    showToast(
+      `几何插件清单加载失败：${error?.message || "未知错误"}`,
+      "error",
+    );
+  }
+}
+
+globalThis.VisibleMathGeometry = Object.freeze({
+  registerPlugin,
+  listPlugins: () => pluginRegistry.listPlugins(),
+  listTools: () => [...TOOL_MAP.keys()],
+  getWarnings: () => [...pluginCatalogWarnings],
+});
+
 /* --------------------------------- 初始化 -------------------------------- */
 
 function bindEvents() {
@@ -3261,6 +3406,8 @@ function bindEvents() {
 function init() {
   setTheme(theme, false);
   bindThemeStorage(setTheme);
+  rebuildToolCatalog();
+  ensureActiveTool();
   buildToolbar();
   bindEvents();
   setSnap(renderer.options.snap);
@@ -3270,6 +3417,8 @@ function init() {
   renderPropertyPanel();
   updateCursor();
   updateConstraintNotice();
+  bootstrapped = true;
+  void loadGeometryPlugins();
 }
 
 init();

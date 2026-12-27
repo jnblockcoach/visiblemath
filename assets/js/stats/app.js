@@ -23,6 +23,10 @@ import {
 } from "./distributions.js";
 import { StatsChart } from "./charts.js";
 import { bindThemeStorage, updateThemeColor } from "../shared/theme.js";
+import {
+  isPluginEnabled,
+  pluginPreferenceKey,
+} from "../shared/plugin-settings.js";
 
 const ICONS = {
   trash: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6.5 7l.8 12.5h9.4L17.5 7"/><path d="M9.5 7V4.5h5V7"/></svg>`,
@@ -112,6 +116,59 @@ const state = {
   probA: -1,
   probB: 1,
 };
+
+const FEATURE_SOURCE = "stats";
+const CHART_FEATURE_IDS = {
+  bar: "chart-bar",
+  line: "chart-line",
+  pie: "chart-pie",
+  histogram: "chart-histogram",
+  box: "chart-box",
+  scatter: "chart-scatter",
+  trend: "chart-trend",
+};
+const FIT_FEATURE_IDS = {
+  linear: "fit-linear",
+  quadratic: "fit-quadratic",
+  cubic: "fit-cubic",
+  exponential: "fit-exponential",
+  logarithmic: "fit-logarithmic",
+};
+const PROB_CHART_FEATURE_IDS = {
+  density: "prob-density",
+  cdf: "prob-cdf",
+};
+const DISTRIBUTION_FEATURE_IDS = {
+  bernoulli: "dist-bernoulli",
+  binomial: "dist-binomial",
+  poisson: "dist-poisson",
+  geometric: "dist-geometric",
+  hypergeometric: "dist-hypergeometric",
+  uniform: "dist-uniform",
+  normal: "dist-normal",
+  exponential: "dist-exponential",
+  "chi-square": "dist-chi-square",
+  "student-t": "dist-student-t",
+  f: "dist-f",
+};
+
+function featureEnabled(id) {
+  return isPluginEnabled(pluginPreferenceKey(FEATURE_SOURCE, id), true);
+}
+
+function availableDistributions() {
+  return DISTRIBUTIONS.filter(
+    (distribution) =>
+      !DISTRIBUTION_FEATURE_IDS[distribution.id] ||
+      featureEnabled(DISTRIBUTION_FEATURE_IDS[distribution.id]),
+  );
+}
+
+function setVisible(element, visible) {
+  if (!element) return;
+  element.hidden = !visible;
+  element.style.display = visible ? "" : "none";
+}
 
 let theme =
   document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -231,34 +288,161 @@ function scheduleUpdate() {
   });
 }
 
+function applyFeatureConfiguration() {
+  const dataMode = featureEnabled("data-mode");
+  const probMode = featureEnabled("prob-mode");
+  setVisible(elements.dataModeBtn, dataMode);
+  setVisible(elements.probModeBtn, probMode);
+
+  setVisible(elements.importCsvBtn, featureEnabled("csv-import"));
+  setVisible(elements.exportCsvBtn, featureEnabled("csv-export"));
+
+  const tableEnabled = featureEnabled("data-table");
+  const tablePanel = elements.dataTable?.closest(".stats-table-panel");
+  if (tablePanel) {
+    setVisible(tablePanel, tableEnabled);
+    if (tablePanel.parentElement) {
+      tablePanel.parentElement.style.gridTemplateColumns = tableEnabled
+        ? ""
+        : "minmax(0, 1fr)";
+    }
+  }
+
+  const percentileField = elements.percentileInput?.closest(".stats-field");
+  const varianceField = elements.varianceMode?.closest(".stats-field");
+  const binField = elements.binCountInput?.closest(".stats-field");
+  if (percentileField) {
+    setVisible(percentileField, featureEnabled("descriptive"));
+  }
+  if (varianceField) {
+    setVisible(varianceField, featureEnabled("descriptive"));
+  }
+  if (binField) {
+    setVisible(binField, featureEnabled("chart-histogram"));
+  }
+
+  const chartButtons = [
+    ...elements.dataChartTabs.querySelectorAll(".stats-chart-tab"),
+  ];
+  const visibleCharts = [];
+  for (const button of chartButtons) {
+    const enabled = featureEnabled(CHART_FEATURE_IDS[button.dataset.chart]);
+    setVisible(button, enabled);
+    if (enabled) visibleCharts.push(button.dataset.chart);
+  }
+  if (!visibleCharts.includes(state.dataChartType)) {
+    state.dataChartType = visibleCharts[0] || null;
+  }
+  for (const button of chartButtons) {
+    const active = button.dataset.chart === state.dataChartType;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-selected", String(active));
+  }
+  elements.dataChartTabs.style.display =
+    visibleCharts.length > 0 ? "" : "none";
+
+  const fitSelect = elements.fitType;
+  const visibleFits = [];
+  for (const option of fitSelect.options) {
+    const enabled = featureEnabled(FIT_FEATURE_IDS[option.value]);
+    option.hidden = !enabled;
+    option.disabled = !enabled;
+    option.style.display = enabled ? "" : "none";
+    if (enabled) visibleFits.push(option.value);
+  }
+  if (!visibleFits.includes(state.fitType)) {
+    state.fitType = visibleFits[0] || null;
+  }
+  fitSelect.disabled = visibleFits.length === 0;
+  if (state.fitType) fitSelect.value = state.fitType;
+  const fitField = fitSelect.closest(".stats-field");
+  if (fitField) setVisible(fitField, visibleFits.length > 0);
+
+  const probButtons = [
+    ...elements.probChartTabs.querySelectorAll(".stats-chart-tab"),
+  ];
+  const visibleProbCharts = [];
+  for (const button of probButtons) {
+    const enabled = featureEnabled(
+      PROB_CHART_FEATURE_IDS[button.dataset.probChart],
+    );
+    setVisible(button, enabled);
+    if (enabled) visibleProbCharts.push(button.dataset.probChart);
+  }
+  if (!visibleProbCharts.includes(state.probChartMode)) {
+    state.probChartMode = visibleProbCharts[0] || null;
+  }
+  for (const button of probButtons) {
+    const active = button.dataset.probChart === state.probChartMode;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-selected", String(active));
+  }
+  elements.probChartTabs.style.display =
+    visibleProbCharts.length > 0 ? "" : "none";
+
+  const distributions = availableDistributions();
+  if (
+    !distributions.some(
+      (distribution) => distribution.id === state.distributionId,
+    )
+  ) {
+    state.distributionId = distributions[0]?.id || null;
+  }
+  state.mode = dataMode
+    ? "data"
+    : probMode
+      ? "probability"
+      : "none";
+}
+
 /* --------------------------------- 模式切换 -------------------------------- */
 
 function setMode(mode) {
-  state.mode = mode === "probability" ? "probability" : "data";
+  let next = mode === "probability" ? "probability" : "data";
+  const available = (candidate) =>
+    featureEnabled(candidate === "data" ? "data-mode" : "prob-mode");
+  if (!available(next)) {
+    next = available("data")
+      ? "data"
+      : available("probability")
+        ? "probability"
+        : "none";
+  }
+  state.mode = next;
   const data = state.mode === "data";
+  const probability = state.mode === "probability";
   elements.dataModeBtn.classList.toggle("is-active", data);
-  elements.probModeBtn.classList.toggle("is-active", !data);
+  elements.probModeBtn.classList.toggle("is-active", probability);
   elements.dataModeBtn.setAttribute("aria-selected", String(data));
-  elements.probModeBtn.setAttribute("aria-selected", String(!data));
+  elements.probModeBtn.setAttribute("aria-selected", String(probability));
   elements.dataControls.hidden = !data;
-  elements.probabilityControls.hidden = data;
+  elements.probabilityControls.hidden = !probability;
   elements.dataView.hidden = !data;
-  elements.probabilityView.hidden = data;
-  dataChart.resize();
-  probChart.resize();
-  elements.viewTitle.textContent = data ? "数据分析" : "概率分布";
-  elements.viewSubtitle.textContent = data
-    ? "编辑数据表，查看统计指标并绘制统计图"
-    : "选择随机变量分布，计算概率并查看分布图";
-  elements.datasetBadge.textContent = data
-    ? `${state.dataset.rowCount} 行 · ${state.dataset.columnCount} 列`
-    : getDistribution(state.distributionId).name;
+  elements.probabilityView.hidden = !probability;
+  if (data) dataChart.resize();
+  if (probability) probChart.resize();
+  if (data) {
+    elements.viewTitle.textContent = "数据分析";
+    elements.viewSubtitle.textContent =
+      "编辑数据表，查看统计指标并绘制统计图";
+    elements.datasetBadge.textContent = `${state.dataset.rowCount} 行 · ${state.dataset.columnCount} 列`;
+  } else if (probability) {
+    elements.viewTitle.textContent = "概率分布";
+    elements.viewSubtitle.textContent =
+      "选择随机变量分布，计算概率并查看分布图";
+    elements.datasetBadge.textContent = distribution()?.name || "—";
+  } else {
+    elements.viewTitle.textContent = "无可用功能";
+    elements.viewSubtitle.textContent =
+      "请在主页「插件」管理中启用至少一个功能";
+    elements.datasetBadge.textContent = "—";
+  }
   renderActiveView();
 }
 
 function renderActiveView() {
   if (state.mode === "data") renderDataView();
-  else renderProbabilityView();
+  else if (state.mode === "probability") renderProbabilityView();
 }
 
 /* --------------------------------- 数据表格 -------------------------------- */
@@ -410,7 +594,9 @@ function updateDatasetBadge() {
   elements.datasetBadge.textContent =
     state.mode === "data"
       ? `${state.dataset.rowCount} 行 · ${state.dataset.columnCount} 列`
-      : getDistribution(state.distributionId).name;
+      : state.mode === "probability"
+        ? distribution()?.name || "—"
+        : "—";
   elements.tableSummary.textContent = `${state.dataset.rowCount} 行 × ${state.dataset.columnCount} 列`;
 }
 
@@ -563,9 +749,11 @@ function renderDataView() {
     state.mapping.x !== null && state.mapping.y !== null
       ? state.dataset.getPairedValues(state.mapping.x, state.mapping.y)
       : [];
-  const correlation = pearsonCorrelation(paired);
+  const correlation = featureEnabled("correlation")
+    ? pearsonCorrelation(paired)
+    : { r: null, n: paired.length, covariance: null };
   const growth =
-    state.mapping.value !== null
+    featureEnabled("growth") && state.mapping.value !== null
       ? computeGrowthSeries(
           state.dataset,
           state.mapping.value,
@@ -593,14 +781,20 @@ function statCard(label, value, options = {}) {
 
 function renderStatsCards(stats, correlation, growth) {
   elements.statsCards.replaceChildren();
+  const descriptiveEnabled = featureEnabled("descriptive");
+  const correlationEnabled = featureEnabled("correlation");
+  const growthEnabled = featureEnabled("growth");
   if (stats.count === 0) {
-    elements.statsCards.append(
-      statCard("提示", "请选择数值列并输入数据", { wide: true }),
-    );
+    if (descriptiveEnabled || correlationEnabled || growthEnabled) {
+      elements.statsCards.append(
+        statCard("提示", "请选择数值列并输入数据", { wide: true }),
+      );
+    }
     return;
   }
 
   const cards = [];
+  if (descriptiveEnabled) {
   cards.push(statCard("样本数 n", String(stats.count)));
   cards.push(statCard("平均值", formatNumber(stats.mean)));
   if (stats.weightedMean !== null) {
@@ -653,6 +847,8 @@ function renderStatsCards(stats, correlation, growth) {
       }),
     );
   }
+  }
+  if (correlationEnabled) {
   cards.push(
     statCard(
       "相关系数 r",
@@ -667,7 +863,8 @@ function renderStatsCards(stats, correlation, growth) {
       },
     ),
   );
-  if (growth.latest) {
+  }
+  if (growthEnabled && growth.latest) {
     cards.push(
       statCard(
         "最近环比",
@@ -683,10 +880,21 @@ function renderStatsCards(stats, correlation, growth) {
       ),
     );
   }
+  if (cards.length === 0) {
+    cards.push(
+      statCard("提示", "请在主页「插件」管理中启用统计分析插件", {
+        wide: true,
+      }),
+    );
+  }
   elements.statsCards.append(...cards);
 }
 
 function renderGrowth(growth) {
+  if (!featureEnabled("growth")) {
+    elements.growthSection.hidden = true;
+    return;
+  }
   const rows = growth.series || [];
   const hasGrowth = rows.some(
     (row) =>
@@ -747,6 +955,10 @@ function setDataChartMessage(message) {
 function renderDataChart(stats, correlation, paired) {
   setDataChartMessage("");
   const type = state.dataChartType;
+  if (!type || !featureEnabled(CHART_FEATURE_IDS[type])) {
+    dataChart.renderEmpty("所有统计图插件均已停用");
+    return;
+  }
   const valueName =
     state.mapping.value !== null
       ? state.dataset.columns[state.mapping.value]
@@ -827,16 +1039,23 @@ function renderDataChart(stats, correlation, paired) {
       return;
     }
 
-    const fit = fitTrend(paired, state.fitType);
+    const fit =
+      state.fitType && featureEnabled(FIT_FEATURE_IDS[state.fitType])
+        ? fitTrend(paired, state.fitType)
+        : null;
     dataChart.renderData({
       type: "trend",
       points: paired,
-      fit: fit.ok ? fit : null,
+      fit: fit?.ok ? fit : null,
       title: `${xName} 与 ${yName} · 趋势图`,
       xLabel: xName,
       yLabel: yName,
     });
-    if (!fit.ok) setDataChartMessage(fit.message);
+    if (!fit) {
+      setDataChartMessage("趋势拟合插件均已停用，仅显示散点。");
+    } else if (!fit.ok) {
+      setDataChartMessage(fit.message);
+    }
   }
 }
 
@@ -844,7 +1063,19 @@ function renderDataChart(stats, correlation, paired) {
 
 function buildDistributionSelect() {
   elements.distributionSelect.replaceChildren();
-  for (const distribution of DISTRIBUTIONS) {
+  const distributions = availableDistributions();
+  if (distributions.length === 0) {
+    elements.distributionSelect.append(
+      makeElement("option", {
+        value: "",
+        textContent: "未启用概率分布插件",
+      }),
+    );
+    elements.distributionSelect.disabled = true;
+    return;
+  }
+  elements.distributionSelect.disabled = false;
+  for (const distribution of distributions) {
     elements.distributionSelect.append(
       makeElement("option", {
         value: distribution.id,
@@ -856,12 +1087,15 @@ function buildDistributionSelect() {
 }
 
 function distribution() {
-  return getDistribution(state.distributionId);
+  return state.distributionId
+    ? getDistribution(state.distributionId) || null
+    : null;
 }
 
 function buildDistributionParams() {
   const dist = distribution();
   elements.distributionParams.replaceChildren();
+  if (!dist) return;
   for (const definition of dist.params) {
     const input = makeElement("input", {
       type: "number",
@@ -956,6 +1190,7 @@ function buildProbCalcTypes({ reset = false } = {}) {
 function updateProbCalcFields() {
   const type = state.probCalcType;
   const dist = distribution();
+  if (!dist) return;
   const isInterval = type === "interval";
   elements.probXField.hidden = isInterval;
   elements.probRangeFields.hidden = !isInterval;
@@ -975,11 +1210,25 @@ function updateProbCalcFields() {
 }
 
 function setDistribution(id, { reset = true } = {}) {
+  let next = getDistribution(id);
+  if (
+    !next ||
+    !featureEnabled(DISTRIBUTION_FEATURE_IDS[next.id] || "")
+  ) {
+    next = availableDistributions()[0] || null;
+  }
+  if (!next) {
+    state.distributionId = null;
+    buildDistributionParams();
+    renderProbabilityView();
+    return;
+  }
+  id = next.id;
   state.distributionId = id;
   if (reset) {
-    state.distributionParams = defaultParams(distribution());
-    state.probCalcType = distribution().type === "discrete" ? "point" : "left";
-    defaultCalculationInputs(distribution(), state.distributionParams);
+    state.distributionParams = defaultParams(next);
+    state.probCalcType = next.type === "discrete" ? "point" : "left";
+    defaultCalculationInputs(next, state.distributionParams);
   }
   elements.distributionSelect.value = id;
   buildDistributionParams();
@@ -1052,6 +1301,19 @@ function probabilityHighlight() {
 
 function renderProbabilityView() {
   const dist = distribution();
+  if (!dist) {
+    elements.distributionParamErrors.replaceChildren();
+    elements.distInfo.replaceChildren();
+    elements.probResults.replaceChildren(
+      makeElement("div", {
+        className: "stats-prob-error",
+        textContent:
+          "所有概率分布插件均已停用，请在主页「插件」管理中启用。",
+      }),
+    );
+    probChart.renderEmpty("所有概率分布插件均已停用");
+    return;
+  }
   const validation = validateParams(dist, state.distributionParams);
   distributionParamErrors(validation);
   renderDistributionInfo(dist, state.distributionParams, validation);
@@ -1081,14 +1343,21 @@ function renderProbabilityView() {
   }
 
   const range = chartRangeFor(dist, params);
-  probChart.renderDistribution({
-    distribution: dist,
-    params,
-    range,
-    mode: state.probChartMode,
-    highlight: inputError ? null : probabilityHighlight(),
-    title: `${dist.name} · ${state.probChartMode === "cdf" ? "累积分布" : "概率 / 密度"}`,
-  });
+  const chartFeatureId = state.probChartMode
+    ? PROB_CHART_FEATURE_IDS[state.probChartMode]
+    : null;
+  if (chartFeatureId && featureEnabled(chartFeatureId)) {
+    probChart.renderDistribution({
+      distribution: dist,
+      params,
+      range,
+      mode: state.probChartMode,
+      highlight: inputError ? null : probabilityHighlight(),
+      title: `${dist.name} · ${state.probChartMode === "cdf" ? "累积分布" : "概率 / 密度"}`,
+    });
+  } else {
+    probChart.renderEmpty("概率图插件均已停用");
+  }
 
   if (inputError) {
     elements.probResults.replaceChildren(
@@ -1363,16 +1632,17 @@ function bindEvents() {
 function init() {
   setTheme(theme, false);
   bindThemeStorage(setTheme);
+  applyFeatureConfiguration();
   buildDistributionSelect();
   setDistribution(state.distributionId, { reset: true });
   refreshDataSelects({ reset: true });
   renderTable();
   bindEvents();
-  setMode("data");
+  setMode(state.mode);
   elements.percentileInput.value = String(state.percentile);
   elements.binCountInput.value = String(state.binCount);
   elements.varianceMode.value = state.varianceMode;
-  elements.fitType.value = state.fitType;
+  if (state.fitType) elements.fitType.value = state.fitType;
 }
 
 init();

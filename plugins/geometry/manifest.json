@@ -1,0 +1,239 @@
+{
+  "plugins": [
+    {
+      "id": "select",
+      "name": "选择",
+      "version": "1.0.0",
+      "description": "点击选择对象；拖动自由点；Shift 多选；空白处拖拽框选。"
+    },
+    {
+      "id": "hand",
+      "name": "移动视图",
+      "version": "1.0.0",
+      "description": "拖拽平移视图。"
+    },
+    {
+      "id": "point",
+      "name": "点",
+      "version": "1.0.0",
+      "description": "创建自由点，或在线段、直线、射线、圆上创建依附点。"
+    },
+    {
+      "id": "segment",
+      "name": "线段",
+      "version": "1.0.0",
+      "description": "依次点击两个端点创建线段。"
+    },
+    {
+      "id": "line",
+      "name": "直线",
+      "version": "1.0.0",
+      "description": "依次点击直线经过的两个点创建直线。"
+    },
+    {
+      "id": "ray",
+      "name": "射线",
+      "version": "1.0.0",
+      "description": "先点击起点，再点击射线经过的点创建射线。"
+    },
+    {
+      "id": "circle",
+      "name": "圆",
+      "version": "1.0.0",
+      "description": "先点击圆心，再点击圆上一点创建圆。"
+    },
+    {
+      "id": "polygon",
+      "name": "多边形",
+      "version": "1.0.0",
+      "description": "依次点击顶点创建多边形。"
+    },
+    {
+      "id": "angle",
+      "name": "角",
+      "version": "1.0.0",
+      "description": "依次点击始边点、顶点、终边点创建角。"
+    },
+    {
+      "id": "midpoint",
+      "name": "中点",
+      "version": "1.0.0",
+      "description": "点击线段直接取中点，或依次点击两个点取中点。"
+    },
+    {
+      "id": "intersection",
+      "name": "交点",
+      "version": "1.0.0",
+      "description": "依次选择两个对象，创建它们的全部交点。"
+    },
+    {
+      "id": "perpendicular",
+      "name": "垂线",
+      "version": "1.0.0",
+      "description": "选择一条线和一个点，作过该点的垂线。"
+    },
+    {
+      "id": "parallel",
+      "name": "平行线",
+      "version": "1.0.0",
+      "description": "选择一条线和一个点，作过该点的平行线。"
+    },
+    {
+      "id": "foot",
+      "name": "垂足",
+      "version": "1.0.0",
+      "description": "选择一个点和一个线对象，创建点到直线的垂足。"
+    },
+    {
+      "id": "circle3",
+      "name": "三点圆",
+      "version": "1.0.0",
+      "description": "依次点击三个点，创建过三点的圆。"
+    },
+    {
+      "id": "centroid",
+      "name": "重心",
+      "version": "1.0.0",
+      "description": "依次点击三角形三个顶点，构造三角形重心。"
+    },
+    {
+      "id": "circumcenter",
+      "name": "外心",
+      "version": "1.0.0",
+      "description": "依次点击三角形三个顶点，构造三角形外心。"
+    },
+    {
+      "id": "incenter",
+      "name": "内心",
+      "version": "1.0.0",
+      "description": "依次点击三角形三个顶点，构造三角形内心。"
+    },
+    {
+      "id": "orthocenter",
+      "name": "垂心",
+      "version": "1.0.0",
+      "description": "依次点击三角形三个顶点，构造三角形垂心。"
+    },
+    {
+      "id": "excenter",
+      "name": "旁心",
+      "version": "1.0.0",
+      "description": "依次点击三角形三个顶点，创建三个旁心。"
+    },
+    {
+      "id": "regular",
+      "name": "正多边形",
+      "version": "1.0.0",
+      "description": "点击中心点和第一个顶点，输入边数创建正多边形。"
+    },
+    {
+      "id": "tangent",
+      "name": "切线",
+      "version": "1.0.0",
+      "description": "选择一点和一圆，自动创建两个切点与两条切线。",
+      "entry": "./tangent.js"
+    },
+    {
+      "id": "bisector",
+      "name": "角平分线",
+      "version": "1.0.0",
+      "description": "点击一个角对象，创建其角平分线。"
+    },
+    {
+      "id": "translate",
+      "name": "平移",
+      "version": "1.0.0",
+      "description": "选择对象后，点击平移向量起点和终点进行平移。"
+    },
+    {
+      "id": "rotate",
+      "name": "旋转",
+      "version": "1.0.0",
+      "description": "选择对象后，点击旋转中心并输入旋转角。"
+    },
+    {
+      "id": "reflect",
+      "name": "轴对称",
+      "version": "1.0.0",
+      "description": "选择对象后，点击直线、线段或射线作为对称轴。"
+    },
+    {
+      "id": "homothety",
+      "name": "位似",
+      "version": "1.0.0",
+      "description": "选择对象后，点击位似中心并输入位似比。"
+    },
+    {
+      "id": "similarity",
+      "name": "相似",
+      "version": "1.0.0",
+      "description": "选择对象后，点击中心并输入相似比和旋转角。"
+    },
+    {
+      "id": "shear",
+      "name": "错切",
+      "version": "1.0.0",
+      "description": "选择对象后，点击错切方向轴并输入错切比例。"
+    },
+    {
+      "id": "invert",
+      "name": "反演",
+      "version": "1.0.0",
+      "description": "选择点对象后点击反演圆，创建反演点。"
+    },
+    {
+      "id": "measure-distance",
+      "name": "距离 / 长度",
+      "version": "1.0.0",
+      "description": "点击线段测量长度，或依次点击两个点测量距离。"
+    },
+    {
+      "id": "measure-angle",
+      "name": "角度",
+      "version": "1.0.0",
+      "description": "点击角对象，或依次点击三个点测量角度。"
+    },
+    {
+      "id": "measure-area",
+      "name": "面积",
+      "version": "1.0.0",
+      "description": "点击多边形或圆测量面积。"
+    },
+    {
+      "id": "measure-radius",
+      "name": "半径",
+      "version": "1.0.0",
+      "description": "点击圆测量半径。"
+    },
+    {
+      "id": "measure-ratio",
+      "name": "比值",
+      "version": "1.0.0",
+      "description": "依次点击两个线段，测量长度比。"
+    },
+    {
+      "id": "constraint-fixed",
+      "name": "固定长度",
+      "version": "1.0.0",
+      "description": "选择线段或两个点，添加固定长度约束。"
+    },
+    {
+      "id": "constraint-equal",
+      "name": "等长",
+      "version": "1.0.0",
+      "description": "选择两个线段，使它们的长度保持相等。"
+    },
+    {
+      "id": "constraint-parallel",
+      "name": "平行约束",
+      "version": "1.0.0",
+      "description": "选择两个线对象，使它们保持平行。"
+    },
+    {
+      "id": "constraint-perpendicular",
+      "name": "垂直约束",
+      "version": "1.0.0",
+      "description": "选择两个线对象，使它们保持垂直。"
+    }
+  ]
+}

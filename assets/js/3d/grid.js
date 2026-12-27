@@ -26,6 +26,7 @@ const DEFAULT_RANGE = Object.freeze({
 });
 
 export function normalizeGridMode(mode) {
+  if (mode === "none") return "none";
   return GRID_MODES.includes(mode) ? mode : "cartesian";
 }
 
@@ -248,6 +249,7 @@ function buildSphericalGrid(range) {
 export function buildGridPositions(range, mode = "cartesian") {
   const bounds = safeRange(range);
   const gridMode = normalizeGridMode(mode);
+  if (gridMode === "none") return [];
   if (gridMode === "cylindrical") return buildCylindricalGrid(bounds);
   if (gridMode === "spherical") return buildSphericalGrid(bounds);
   return buildCartesianGrid(bounds);

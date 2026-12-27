@@ -1,14 +1,18 @@
-import { compileEquationSet } from "./math.js?v=1.0.1";
-import { Plot } from "./plot.js?v=1.0.1";
-import { createKeyboard } from "./keyboard.js?v=1.0.1";
-import { analyzeFunction } from "./analysis.js?v=1.0.1";
-import { renderLatexInto } from "../shared/latex.js?v=1.0.1";
-import { bindThemeStorage, updateThemeColor } from "../shared/theme.js?v=1.0.1";
+import { compileEquationSet } from "./math.js?v=1.1.0";
+import { Plot } from "./plot.js?v=1.1.0";
+import { createKeyboard } from "./keyboard.js?v=1.1.0";
+import { analyzeFunction } from "./analysis.js?v=1.1.0";
+import { renderLatexInto } from "../shared/latex.js?v=1.1.0";
+import { bindThemeStorage, updateThemeColor } from "../shared/theme.js?v=1.1.0";
+import {
+  isPluginEnabled,
+  pluginPreferenceKey,
+} from "../shared/plugin-settings.js?v=1.1.0";
 import {
   isGreekSymbol,
   isParameterSymbol,
   symbolName,
-} from "./symbols.js?v=1.0.1";
+} from "./symbols.js?v=1.1.0";
 
 const LEGACY_STORAGE_KEYS = ["functiondraw:v1", "visiblemath:3d:v1"];
 
@@ -93,6 +97,63 @@ let theme =
   document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 let hintHidden = false;
 let gridMode = "cartesian";
+let featureHintTimer = null;
+
+const FEATURE_SOURCE = "2d";
+const FEATURE_LABELS = {
+  explicit: "显式函数",
+  implicit: "隐式方程",
+  inequality: "不等式与区域填充",
+  system: "方程组",
+  polar: "极坐标曲线",
+  parametric: "参数方程",
+  parameters: "参数滑动条",
+  analysis: "函数分析",
+  "polar-grid": "极坐标网格",
+  "display-bounds": "显示区间",
+};
+
+function featureEnabled(id) {
+  return isPluginEnabled(pluginPreferenceKey(FEATURE_SOURCE, id), true);
+}
+
+function featureIdForResult(result) {
+  if (!result || result.empty || result.error) return null;
+  if (result.system) return "system";
+  switch (result.mode) {
+    case "explicit":
+      return "explicit";
+    case "implicit":
+      return "implicit";
+    case "inequality":
+      return "inequality";
+    case "polar":
+      return "polar";
+    case "parametric":
+      return "parametric";
+    default:
+      return null;
+  }
+}
+
+function showFeatureNotice(message) {
+  elements.plotHint.textContent = message;
+  elements.plotHint.classList.remove("is-hidden");
+  hintHidden = false;
+  clearTimeout(featureHintTimer);
+  featureHintTimer = setTimeout(() => {
+    hideHint();
+  }, 2600);
+}
+
+function checkCompiledFeature(result) {
+  const id = featureIdForResult(result);
+  if (id && !featureEnabled(id)) {
+    showFeatureNotice(`插件「${FEATURE_LABELS[id]}」已停用`);
+    return false;
+  }
+  return true;
+}
 
 const parameterValues = Object.create(null);
 let activeParameterSymbols = [];
@@ -499,7 +560,8 @@ function createParameterControl(symbol) {
 }
 
 function renderParameterPanel() {
-  const hasParameters = activeParameterSymbols.length > 0;
+  const hasParameters =
+    featureEnabled("parameters") && activeParameterSymbols.length > 0;
   document.body.classList.toggle("has-parameters", hasParameters);
   elements.paramPanel.hidden = !hasParameters;
   elements.paramCount.textContent = String(activeParameterSymbols.length);
@@ -563,8 +625,10 @@ function openKeyboardForEdit(func) {
     title: "编辑方程",
     applyLabel: "保存",
     onSubmit: (expr) => {
+      const nextResult = compileEquationSet(expr);
+      if (!checkCompiledFeature(nextResult)) return false;
       func.expr = expr;
-      compiled.set(func.id, compileEquationSet(func.expr));
+      compiled.set(func.id, nextResult);
       refreshParameters();
       renderList();
       syncPlot();
@@ -607,6 +671,10 @@ function renderAnalysisResult(analysis) {
 }
 
 function openAnalysis(func) {
+  if (!featureEnabled("analysis")) {
+    showFeatureNotice("插件「函数分析」已停用");
+    return;
+  }
   const result = compiled.get(func.id);
   if (
     !result ||
@@ -902,7 +970,14 @@ function createFunctionRow(func, index) {
   display.addEventListener("click", () => openKeyboardForEdit(func));
 
   let analysisBtn = null;
-  if (!result.system && !result.error && result.fn && result.mode === "explicit" && result.expressionAst) {
+  if (
+    featureEnabled("analysis") &&
+    !result.system &&
+    !result.error &&
+    result.fn &&
+    result.mode === "explicit" &&
+    result.expressionAst
+  ) {
     analysisBtn = document.createElement("button");
     analysisBtn.type = "button";
     analysisBtn.className = "icon-btn action-btn analysis-btn";
@@ -967,7 +1042,10 @@ function createFunctionRow(func, index) {
   if (result.error) errorElement.textContent = result.error;
 
   const rangeEditor = result.system ? null : createRangeEditor(func, result);
-  const boundsEditor = result.empty ? null : createBoundsEditor(func);
+  const boundsEditor =
+    result.empty || !featureEnabled("display-bounds")
+      ? null
+      : createBoundsEditor(func);
   li.append(
     row,
     ...(rangeEditor ? [rangeEditor] : []),
@@ -1018,6 +1096,8 @@ function renderList() {
 function addFunction(expr) {
   const trimmed = expr.trim();
   if (!trimmed) return false;
+  const result = compileEquationSet(trimmed);
+  if (!checkCompiledFeature(result)) return false;
 
   const func = {
     id: newId(),
@@ -1028,7 +1108,7 @@ function addFunction(expr) {
   };
 
   state.functions.push(func);
-  compiled.set(func.id, compileEquationSet(func.expr));
+  compiled.set(func.id, result);
   refreshParameters();
   renderList();
   syncPlot();
@@ -1095,13 +1175,18 @@ function updateGridModeButton() {
   elements.gridModeBtn.classList.toggle("is-active", polar);
 }
 
-if (elements.gridModeBtn) {
+if (elements.gridModeBtn && featureEnabled("polar-grid")) {
   elements.gridModeBtn.addEventListener("click", () => {
     gridMode = gridMode === "polar" ? "cartesian" : "polar";
     plot.setGridMode(gridMode);
     updateGridModeButton();
   });
   updateGridModeButton();
+} else if (elements.gridModeBtn) {
+  elements.gridModeBtn.hidden = true;
+  elements.gridModeBtn.style.display = "none";
+  gridMode = "cartesian";
+  plot.setGridMode("cartesian");
 }
 
 elements.helpBtn.addEventListener("click", () => {

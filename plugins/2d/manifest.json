@@ -1,0 +1,64 @@
+{
+  "plugins": [
+    {
+      "id": "explicit",
+      "name": "显式函数",
+      "version": "1.0.0",
+      "description": "绘制 y = f(x)、x = f(y) 等显式函数曲线。"
+    },
+    {
+      "id": "implicit",
+      "name": "隐式方程",
+      "version": "1.0.0",
+      "description": "绘制 F(x, y) = 0 隐式方程曲线与平面区域边界。"
+    },
+    {
+      "id": "inequality",
+      "name": "不等式与区域填充",
+      "version": "1.0.0",
+      "description": "绘制不等式边界并半透明填充满足条件的区域。"
+    },
+    {
+      "id": "system",
+      "name": "方程组",
+      "version": "1.0.0",
+      "description": "绘制用花括号、分号、换行或逗号分隔的方程组。"
+    },
+    {
+      "id": "polar",
+      "name": "极坐标曲线",
+      "version": "1.0.0",
+      "description": "绘制 r = f(θ) 极坐标曲线。"
+    },
+    {
+      "id": "parametric",
+      "name": "参数方程",
+      "version": "1.0.0",
+      "description": "绘制 x = f(t)、y = g(t) 参数方程曲线。"
+    },
+    {
+      "id": "parameters",
+      "name": "参数滑动条",
+      "version": "1.0.0",
+      "description": "自动识别参数并提供滑动条、数值、范围和步长控制。"
+    },
+    {
+      "id": "analysis",
+      "name": "函数分析",
+      "version": "1.0.0",
+      "description": "分析显式函数的定义域、值域、零点、极值、渐近线、单调性与凸性等性质。"
+    },
+    {
+      "id": "polar-grid",
+      "name": "极坐标网格",
+      "version": "1.0.0",
+      "description": "在平面直角坐标网格与极坐标网格之间切换。"
+    },
+    {
+      "id": "display-bounds",
+      "name": "显示区间",
+      "version": "1.0.0",
+      "description": "按 x、y 显示区间裁剪每条曲线。"
+    }
+  ]
+}

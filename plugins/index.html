@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="VisibleMath 插件管理：按四大数学功能分类检测、启用或停用全部功能插件。"
+    />
+    <meta name="theme-color" content="#f6f7f9" />
+    <title>VisibleMath · 插件管理</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M12 38h12l5-14 8 26 6-17 4 5h5' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <script>
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem("visiblemath:theme");
+        } catch {
+          /* ignore */
+        }
+        if (theme !== "dark" && theme !== "light") {
+          theme =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <link rel="stylesheet" href="../assets/css/plugins.css?v=1.1.0" />
+  </head>
+  <body>
+    <div class="plugins-shell">
+      <header class="plugins-topbar">
+        <div class="topbar-inner">
+          <a class="brand" href="../" aria-label="返回 VisibleMath 主页">
+            <span class="brand-mark" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 18.5v-14M4 18.5h16" opacity="0.48" />
+                <path d="M7 14.8c2.1-6.8 4.2-6.8 6.3 0s4.2 6.8 6.3 0" />
+                <circle cx="7" cy="14.8" r="1.4" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <span class="brand-copy">
+              <span class="brand-name">VisibleMath</span>
+              <span class="brand-tagline">插件管理</span>
+            </span>
+          </a>
+          <nav class="top-actions" aria-label="页面导航">
+            <a class="top-link" href="../">← 返回主页</a>
+            <button
+              id="themeToggle"
+              class="icon-btn"
+              type="button"
+              aria-label="切换主题"
+              title="切换主题"
+            ></button>
+          </nav>
+        </div>
+      </header>
+
+      <main class="plugins-main">
+        <section class="plugins-hero">
+          <div class="hero-copy">
+            <span class="eyebrow"><i></i>Workspace Plugins</span>
+            <h1>插件管理</h1>
+            <p>
+              检测并按功能点管理 VisibleMath 的全部插件。插件按四大数学工具分类，
+              可单独启用或停用；设置保存在当前浏览器中，下次打开对应工具页面时生效。
+            </p>
+          </div>
+          <div class="summary-grid" aria-label="插件统计">
+            <div class="summary-card">
+              <span>检测到</span>
+              <strong id="summaryTotal">—</strong>
+              <small>个功能插件</small>
+            </div>
+            <div class="summary-card">
+              <span>已启用</span>
+              <strong id="summaryEnabled">—</strong>
+              <small>个插件</small>
+            </div>
+            <div class="summary-card">
+              <span>分类</span>
+              <strong id="summaryCategories">4</strong>
+              <small>大数学功能</small>
+            </div>
+            <div class="summary-card">
+              <span>类型</span>
+              <strong id="summaryKinds">—</strong>
+              <small>动态模块 / 内置功能</small>
+            </div>
+          </div>
+        </section>
+
+        <section class="plugins-toolbar" aria-label="插件筛选与操作">
+          <label class="search-field">
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4.2-4.2" />
+            </svg>
+            <input
+              id="pluginSearch"
+              type="search"
+              placeholder="搜索插件名称、功能说明或 ID…"
+              aria-label="搜索插件"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <div class="kind-filter" role="group" aria-label="按插件类型筛选">
+            <button class="filter-btn is-active" data-kind="all" type="button">
+              全部类型
+            </button>
+            <button class="filter-btn" data-kind="module" type="button">
+              动态模块
+            </button>
+            <button class="filter-btn" data-kind="builtin" type="button">
+              内置功能
+            </button>
+          </div>
+          <div class="status-filter" role="group" aria-label="按启用状态筛选">
+            <button class="filter-btn is-active" data-status="all" type="button">
+              全部
+            </button>
+            <button class="filter-btn" data-status="enabled" type="button">
+              已启用
+            </button>
+            <button class="filter-btn" data-status="disabled" type="button">
+              已停用
+            </button>
+          </div>
+          <div class="toolbar-actions">
+            <button id="pluginsRefresh" class="action-btn" type="button">
+              重新检测
+            </button>
+            <button id="enableAll" class="action-btn" type="button">
+              全部启用
+            </button>
+            <button
+              id="disableAll"
+              class="action-btn is-danger"
+              type="button"
+            >
+              全部停用
+            </button>
+          </div>
+        </section>
+
+        <div
+          id="pluginCategoryTabs"
+          class="category-tabs"
+          role="tablist"
+          aria-label="插件分类"
+        ></div>
+
+        <div id="pluginStatus" class="page-status" role="status">
+          正在检测插件…
+        </div>
+        <p id="pluginError" class="page-error" role="alert" hidden></p>
+        <div id="pluginSections" class="plugin-sections"></div>
+        <div id="pluginEmpty" class="page-empty" hidden>
+          没有匹配当前筛选条件的插件。
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="../assets/js/plugins-page.js?v=1.1.0"></script>
+  </body>
+</html>

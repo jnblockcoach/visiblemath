@@ -225,6 +225,47 @@ button {
   color: var(--text);
 }
 
+.nav-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.nav-action:hover {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.plugin-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.plugin-badge[hidden] {
+  display: none;
+}
+
 .version-pill {
   margin: 0 4px 0 6px;
   padding: 3px 8px;

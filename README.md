@@ -1,4 +1,4 @@
-# VisibleMath v1.0.1
+# VisibleMath v1.1.0
 
 一个轻量的可视化数学工作台。主界面统一展示数学工具，目前 **2D 方程绘图器**、**3D 方程绘图器**、**平面几何绘图板** 与 **统计与概率** 四个模块均已可用。
 
@@ -15,6 +15,7 @@
 - 3D 方程绘图器：<http://localhost:9999/3d/>
 - 平面几何绘图板：<http://localhost:9999/geometry/>
 - 统计与概率：<http://localhost:9999/stats/>
+- 插件管理：<http://localhost:9999/plugins/>
 
 也可以手动启动：
 
@@ -26,7 +27,7 @@ ES Module 需要通过 HTTP 访问，不能直接双击 `index.html`。
 
 ## 测试
 
-核心数学、几何模型、2D 分析与概率分布带有 Node 内置测试：
+核心数学、几何模型与插件、2D 分析与概率分布带有 Node 内置测试：
 
 ```bash
 node --test tests/*.test.mjs
@@ -40,8 +41,9 @@ node --test tests/*.test.mjs
 - 3D 方程绘图器入口（可用）
 - 平面几何绘图板入口（可用）
 - 统计与概率入口（可用）
-- 版本标识 v1.0.1
+- 版本标识 v1.1.0
 - 明暗主题，与四个数学工具共享主题设置
+- 「插件」按钮：进入独立的插件管理页面，并显示「已启用 / 检测到」数量
 
 ## 2D 方程绘图器
 
@@ -66,13 +68,50 @@ node --test tests/*.test.mjs
 - 自由点、依附点（线段 / 直线 / 射线 / 圆上的点）
 - 线段、直线、射线、圆、三点圆、角、多边形
 - 中点、交点（线-线、线-圆、圆-圆，一次创建全部解）、垂线、平行线、垂足
-- 三角形重心 / 外心 / 内心 / 垂心 / 旁心，正多边形，切线，角平分线
+- 三角形重心 / 外心 / 内心 / 垂心 / 旁心，正多边形，角平分线
+- 插件扩展：内置示例插件「切线」，由一点和一圆创建两条切线
 - 平移、旋转、轴对称、位似、相似、错切等派生变换，以及点反演
 - 动态依赖：拖动自由点或依附点时，派生对象和度量自动更新
 - 固定长度、等长、平行、垂直约束，拖动时用迭代投影求解
 - 距离、长度、角度、面积、半径、比值度量，画布内实时显示
 - 选择、框选、吸附到已有点、显示 / 隐藏、锁定、对象属性编辑
 - 撤销 / 重做、JSON 工程保存 / 载入、PNG 导出
+
+## 插件系统
+
+完整的插件目录约定、清单格式、内置功能接入方式与平面几何动态插件 API 见 [PLUGINS.md](PLUGINS.md)。
+
+- 目前**所有主要功能点都已拆分为独立插件**，共分为 4 类，对应四个数学工具：
+  - **2D 方程绘图器（10）**：显式函数、隐式方程、不等式与区域填充、方程组、极坐标曲线、参数方程、参数滑动条、函数分析、极坐标网格、显示区间
+  - **3D 方程绘图器（12）**：显式曲面、隐式曲面、方程组、直角坐标、柱坐标、球坐标、直角坐标网格、柱坐标网格、球坐标 / 极坐标网格、参数滑动条、显示区间、显示范围
+  - **平面几何绘图板（39）**：选择、移动视图、点、线、圆、角、多边形、全部构造工具、切线、全部变换工具、全部度量工具、全部约束工具
+  - **统计与概率（33）**：两种工作模式、数据表、CSV 导入 / 导出、描述统计、相关系数、环比 / 同比、7 种统计图、5 种拟合、11 种概率分布、概率 / 密度图与累积分布图
+- 主页「插件」按钮进入独立页面 `/plugins/`，按 4 大功能分类列出检测到的插件名称、版本与说明，支持搜索、按分类 / 启用状态 / 插件类型筛选、单类启用 / 停用以及全部启用 / 停用；选择保存在浏览器本地，下次打开对应工具页面时生效
+- 插件卡片与筛选使用「动态模块」和「内置功能」区分：清单条目带 `entry` 的插件是动态导入模块（当前为几何「切线」），其余是页面装配的内置功能点插件；页面顶部也会分别统计两类数量
+- 停用插件后，对应页面会隐藏对应按钮、选项或工具，或禁止添加对应类型的表达式；全部相关插件停用时页面会显示空状态或提示
+- 四个工具页面分别从 `plugins/2d/manifest.json`、`plugins/3d/manifest.json`、`plugins/geometry/manifest.json`、`plugins/stats/manifest.json` 读取功能清单；页面代码根据启用设置装配界面
+- 平面几何插件支持动态模块：清单条目带 `entry` 时会动态导入插件模块；插件可声明新的工具分组、工具按钮、点击处理与预览处理，并复用画板的场景、撤销重做、对象列表与属性面板
+- 几何插件模块默认导出插件对象，例如：
+
+  ```js
+  export default {
+    id: "my-plugin",
+    name: "示例插件",
+    tools: [
+      {
+        id: "my-tool",
+        group: "construct",
+        label: "工具名",
+        hint: "工具提示",
+        onClick(api, context) {},
+        onPreview(api, context) {},
+      },
+    ],
+  };
+  ```
+
+- 动态示例插件 `plugins/geometry/tangent.js`：在「构造」中选择「切线」，点击一个圆和圆外一点（顺序可任意）即可生成两个切点与两条切线；点在圆上时生成一条切线，点在圆内时给出提示
+- 几何页面也可在运行时调用 `window.VisibleMathGeometry.registerPlugin(plugin)` 动态注册插件，并通过 `listPlugins()` / `listTools()` 查看已加载插件和工具
 
 ## 3D 方程绘图器
 
@@ -122,6 +161,7 @@ node --test tests/*.test.mjs
 ├── index.html                 VisibleMath 主界面
 ├── start.sh                   启动本地服务器（端口 9999）
 ├── README.md
+├── PLUGINS.md                 插件开发说明
 ├── 2d/
 │   └── index.html             2D 方程绘图器页面
 ├── 3d/
@@ -130,10 +170,24 @@ node --test tests/*.test.mjs
 │   └── index.html             平面几何绘图板页面
 ├── stats/
 │   └── index.html             统计与概率页面
+├── plugins/
+│   ├── index.html             独立插件管理页面
+│   ├── 2d/
+│   │   └── manifest.json      2D 绘图功能插件清单
+│   ├── 3d/
+│   │   └── manifest.json      3D 绘图功能插件清单
+│   ├── geometry/
+│   │   ├── manifest.json      平面几何工具插件清单
+│   │   └── tangent.js         切线动态插件
+│   └── stats/
+│       └── manifest.json      统计与概率功能插件清单
 ├── tests/
 │   ├── analysis.test.mjs      2D 函数分析测试
+│   ├── geometry-plugins.test.mjs 几何插件与切线插件测试
 │   ├── geometry-math.test.mjs 几何计算测试
 │   ├── geometry-model.test.mjs 几何对象模型与约束测试
+│   ├── plugin-manifests.test.mjs 四类插件清单完整性测试
+│   ├── plugin-settings.test.mjs 插件设置与清单检测测试
 │   ├── plot2d-modes.test.mjs  2D 极坐标 / 参数方程测试
 │   ├── plot3d-grid.test.mjs   3D 坐标网格生成测试
 │   ├── plot3d-math.test.mjs   3D 方程解析测试
@@ -142,15 +196,18 @@ node --test tests/*.test.mjs
 ├── assets/
 │   ├── css/
 │   │   ├── home.css           主界面样式
+│   │   ├── plugins.css        独立插件管理页面样式
 │   │   ├── workspace.css      共享的侧栏、弹窗与键盘等基础样式
 │   │   ├── plot3d.css         3D 视口与坐标轴样式
 │   │   ├── geometry.css       平面几何工作区、工具栏、对象列表与属性面板样式
 │   │   └── stats.css          统计与概率工作区、数据表、统计图与概率面板样式
 │   └── js/
-│       ├── home.js            主界面主题切换
+│       ├── home.js            主界面主题切换与插件数量徽标
+│       ├── plugins-page.js    独立插件管理页面交互
 │       ├── shared/
 │       │   ├── latex.js       KaTeX 渲染封装
 │       │   ├── math-keyboard.js 2D / 3D 共享数学键盘
+│       │   ├── plugin-settings.js 插件清单检测与本地启用设置
 │       │   └── theme.js       主题色与跨页面主题同步
 │       ├── 2d/
 │       │   ├── app.js         2D 页面状态与交互
@@ -168,6 +225,7 @@ node --test tests/*.test.mjs
 │       │   └── symbols.js     3D 字母与参数元数据
 │       ├── geometry/
 │       │   ├── app.js         平面几何工作区、工具与交互
+│       │   ├── plugins.js     插件注册表与清单加载
 │       │   ├── geometry.js    几何计算、交点与变换基础
 │       │   ├── model.js       对象模型、依赖重算与序列化
 │       │   ├── constraints.js 约束求解
@@ -190,4 +248,4 @@ node --test tests/*.test.mjs
 - 3D 视图需要浏览器支持 WebGL
 - 2D / 3D 的公式与参数不会写入浏览器存储，刷新后恢复默认
 - 平面几何工程可通过 JSON 手动保存 / 载入
-- 仅明暗主题偏好保存在本地，用于跨页面保持界面风格
+- 明暗主题偏好与插件启用设置保存在本地，用于跨页面保持界面风格和插件选择

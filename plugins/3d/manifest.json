@@ -1,0 +1,76 @@
+{
+  "plugins": [
+    {
+      "id": "surface",
+      "name": "显式曲面",
+      "version": "1.0.0",
+      "description": "绘制 z = f(x, y) 显式曲面。"
+    },
+    {
+      "id": "implicit",
+      "name": "隐式曲面",
+      "version": "1.0.0",
+      "description": "绘制 F(x, y, z) = 0 隐式曲面。"
+    },
+    {
+      "id": "system",
+      "name": "方程组",
+      "version": "1.0.0",
+      "description": "绘制多个方程同时满足的交线或交点。"
+    },
+    {
+      "id": "coord-cartesian",
+      "name": "直角坐标",
+      "version": "1.0.0",
+      "description": "使用 x、y、z 输入直角坐标方程。"
+    },
+    {
+      "id": "coord-cylindrical",
+      "name": "柱坐标",
+      "version": "1.0.0",
+      "description": "使用 ρ（或 r）、θ、z 输入柱坐标方程。"
+    },
+    {
+      "id": "coord-spherical",
+      "name": "球坐标",
+      "version": "1.0.0",
+      "description": "使用 r、θ、φ 输入球坐标方程。"
+    },
+    {
+      "id": "grid-cartesian",
+      "name": "直角坐标网格",
+      "version": "1.0.0",
+      "description": "在底面上显示平面直角坐标网格。"
+    },
+    {
+      "id": "grid-cylindrical",
+      "name": "柱坐标网格",
+      "version": "1.0.0",
+      "description": "显示同心圆、径向线与竖直母线组成的柱坐标网格。"
+    },
+    {
+      "id": "grid-spherical",
+      "name": "球坐标 / 极坐标网格",
+      "version": "1.0.0",
+      "description": "显示由纬线和经线组成的球坐标（三维极坐标）网格。"
+    },
+    {
+      "id": "parameters",
+      "name": "参数滑动条",
+      "version": "1.0.0",
+      "description": "自动识别参数并提供滑动条、数值和步长控制。"
+    },
+    {
+      "id": "display-bounds",
+      "name": "显示区间",
+      "version": "1.0.0",
+      "description": "按 x、y、z 显示区间裁剪每条曲面。"
+    },
+    {
+      "id": "display-range",
+      "name": "显示范围",
+      "version": "1.0.0",
+      "description": "使用快捷预设或自定义范围设置全局 x、y、z 显示范围。"
+    }
+  ]
+}
